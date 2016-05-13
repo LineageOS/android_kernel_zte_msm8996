@@ -325,17 +325,20 @@ void ak49xx_free_irq(struct ak49xx_core_resource *ak49xx_res,
 
 void ak49xx_enable_irq(struct ak49xx_core_resource *ak49xx_res, int irq)
 {
-	enable_irq(phyirq_to_virq(ak49xx_res, irq));
+	if (ak49xx_res->irq)
+		enable_irq(phyirq_to_virq(ak49xx_res, irq));
 }
 
 void ak49xx_disable_irq(struct ak49xx_core_resource *ak49xx_res, int irq)
 {
-	disable_irq_nosync(phyirq_to_virq(ak49xx_res, irq));
+	if (ak49xx_res->irq)
+		disable_irq_nosync(phyirq_to_virq(ak49xx_res, irq));
 }
 
 void ak49xx_disable_irq_sync(struct ak49xx_core_resource *ak49xx_res, int irq)
 {
-	disable_irq(phyirq_to_virq(ak49xx_res, irq));
+	if (ak49xx_res->irq)
+		disable_irq(phyirq_to_virq(ak49xx_res, irq));
 }
 
 int ak49xx_irq_init(struct ak49xx_core_resource *ak49xx_res)
@@ -450,7 +453,7 @@ void ak49xx_irq_exit(struct ak49xx_core_resource *ak49xx_res)
 	if (ak49xx_res->irq) {
 		disable_irq_wake(ak49xx_res->irq);
 		free_irq(ak49xx_res->irq, ak49xx_res);
-		/* Release parent's of node */
+		ak49xx_res->irq = 0;
 		ak49xx_irq_put_upstream_irq(ak49xx_res);
 	}
 	mutex_destroy(&ak49xx_res->irq_lock);
