@@ -390,6 +390,7 @@ struct synaptics_rmi4_data {
 	bool enable_wakeup_gesture;
 	bool enable_glove;
 	bool enable_smart_cover;
+	bool enable_reversed_keys;
 	bool wedge_sensor;
 	bool report_pressure;
 	bool stylus_enable;
