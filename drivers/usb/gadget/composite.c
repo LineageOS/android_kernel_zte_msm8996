@@ -902,6 +902,9 @@ done:
 		usb_gadget_clear_selfpowered(gadget);
 
 	usb_gadget_vbus_draw(gadget, USB_VBUS_DRAW(gadget->speed));
+
+	usb_gadget_notify_otg(gadget, 1); /* for notify otg from gadget, 1/8 */
+
 	if (result >= 0 && cdev->delayed_status)
 		result = USB_GADGET_DELAYED_STATUS;
 	return result;

@@ -227,6 +227,9 @@ struct msm_otg {
 	unsigned cur_power;
 	int phy_number;
 	struct delayed_work chg_work;
+	/* wall charger in which D+/D- disconnected would be recognized as usb cable. */
+	struct delayed_work invalid_chg_work;
+	/* end. */
 	enum usb_chg_state chg_state;
 	enum usb_chg_type chg_type;
 	u8 dcd_retries;
