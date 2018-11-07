@@ -78,6 +78,7 @@ enum msm_sensor_power_seq_type_t {
 	SENSOR_CLK,
 	SENSOR_GPIO,
 	SENSOR_VREG,
+	SENSOR_PMIC,
 	SENSOR_I2C_MUX,
 	SENSOR_I2C,
 };
@@ -100,6 +101,7 @@ enum msm_camera_i2c_data_type {
 	MSM_CAMERA_I2C_SET_WORD_MASK,
 	MSM_CAMERA_I2C_UNSET_WORD_MASK,
 	MSM_CAMERA_I2C_SET_BYTE_WRITE_MASK_DATA,
+	MSM_CAMERA_I2C_NO_DATA,
 	MSM_CAMERA_I2C_DATA_TYPE_MAX,
 };
 
@@ -129,6 +131,13 @@ enum msm_ir_cut_filter_gpio_t {
 #define IR_CUT_FILTER_GPIO_P IR_CUT_FILTER_GPIO_P
 #define IR_CUT_FILTER_GPIO_M IR_CUT_FILTER_GPIO_M
 #define R_CUT_FILTER_GPIO_MAX IR_CUT_FILTER_GPIO_MAX
+
+enum msm_sensor_power_seq_gpio_pmic_t {
+	SENSOR_PMIC_GPIO_OIS,
+	SENSOR_PMIC_GPIO_CUSTOM1,
+	SENSOR_PMIC_GPIO_CUSTOM2,
+	SENSOR_PMIC_GPIO_MAX,
+};
 
 enum msm_camera_vreg_name_t {
 	CAM_VDIG,
@@ -306,6 +315,7 @@ struct msm_camera_sensor_slave_info {
 	struct msm_sensor_power_setting_array power_setting_array;
 	unsigned char  is_init_params_valid;
 	struct msm_sensor_init_params sensor_init_params;
+	uint16_t bakeup_slave_addr;
 	enum msm_sensor_output_format_t output_format;
 };
 
