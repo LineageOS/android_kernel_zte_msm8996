@@ -283,6 +283,19 @@ source "kernel/Kconfig.freezer"
 
 source "arch/arm64/Kconfig.platforms"
 
+menu "ZTE Board Selection"
+#
+# Added for ZTE board configuration by ZTE_BOOT
+#
+# --->
+config BOARD_AILSA_II
+    depends on ARCH_MSM8996
+    bool "ZTE AILSA_II"
+    help
+      Support for ZTE MSM8996 AILSA_II device.
+
+endmenu
+
 menu "Bus support"
 
 config PCI
