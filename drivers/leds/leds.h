@@ -66,4 +66,6 @@ void led_stop_software_blink(struct led_classdev *led_cdev);
 extern struct rw_semaphore leds_list_lock;
 extern struct list_head leds_list;
 
+extern int check_hw_id(void);
+
 #endif	/* __LEDS_H_INCLUDED */
