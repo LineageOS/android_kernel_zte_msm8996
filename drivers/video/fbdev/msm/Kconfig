@@ -122,4 +122,10 @@ config FB_MSM_MDSS_XLOG_DEBUG
 	driver during fatal errors and enable some display-driver logging
 	into an internal buffer (this avoids logging overhead).
 
+#/*zte add for lcd common function begin */
+config ZTE_LCD_COMMON_FUNCTION
+        bool "Support for ZTE lcd common function"
+        default y
+#/*zte add for lcd common function end */
+
 endif

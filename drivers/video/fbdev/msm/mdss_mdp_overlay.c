@@ -1879,6 +1879,9 @@ int mdss_mode_switch(struct msm_fb_data_type *mfd, u32 mode)
 	struct mdss_mdp_ctl *sctl;
 	int rc = 0;
 
+	l_roi = (struct mdss_rect) {0, 0, 0, 0};
+	r_roi = (struct mdss_rect) {0, 0, 0, 0};
+
 	pr_debug("fb%d switch to mode=%x\n", mfd->index, mode);
 	ATRACE_FUNC();
 

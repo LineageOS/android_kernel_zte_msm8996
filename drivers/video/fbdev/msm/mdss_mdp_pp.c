@@ -4385,7 +4385,8 @@ int mdss_mdp_argc_config(struct msm_fb_data_type *mfd,
 				u32 *copyback)
 {
 	int ret = 0;
-	u32 disp_num, num = 0, is_lm = 0;
+	int num = 0;
+	u32 disp_num, is_lm = 0;
 	struct mdp_pgc_lut_data local_cfg;
 	struct mdp_pgc_lut_data *pgc_ptr;
 	u32 tbl_size, r_size, g_size, b_size;
