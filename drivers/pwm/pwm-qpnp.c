@@ -28,6 +28,7 @@
 #include <linux/of_address.h>
 #include <linux/radix-tree.h>
 #include <linux/qpnp/pwm.h>
+#include <linux/delay.h>/*zte_led*/
 
 #define QPNP_LPG_DRIVER_NAME	"qcom,qpnp-pwm"
 #define QPNP_LPG_CHANNEL_BASE	"qpnp-lpg-channel-base"
@@ -47,6 +48,15 @@
 #define QPNP_EN_PAUSE_HI_SHIFT		1
 #define QPNP_EN_PAUSE_HI_MASK		0x02
 #define QPNP_EN_PAUSE_LO_MASK		0x01
+
+/*zte_led
+//for 2 blink-period
+//No.2 period-time=pause_lo+pause_hi+step,step defined in dtsi
+#define QPNP_LED_PERIOD_2_HI 2000
+#define QPNP_LED_PERIOD_2_LO 2000
+#define QPNP_LED_PERIOD_2_BLINK 2
+#define QPNP_LED_PERIOD_2_STEP_MS 50
+*/
 
 /* LPG Control for LPG_PWM_SIZE_CLK */
 #define QPNP_PWM_SIZE_SHIFT_SUB_TYPE		2
@@ -1128,6 +1138,7 @@ static int qpnp_lpg_configure_lut_state(struct qpnp_pwm_chip *chip,
 
 	rc = qpnp_lpg_save_and_write(value2, mask2, reg2,
 					addr, 1, chip);
+	mdelay(5); /* zte_led CASE 01387775*/
 	if (rc)
 		return rc;
 
@@ -1370,6 +1381,18 @@ after_table_write:
 
 	if (ramp_step_ms > PM_PWM_LUT_RAMP_STEP_TIME_MAX)
 		ramp_step_ms = PM_PWM_LUT_RAMP_STEP_TIME_MAX;
+
+	/*zte_led for 2 blink-period8*/
+	/*
+	if( QPNP_LED_PERIOD_2_BLINK == lut_params.blink_value){
+		lut_params.lut_pause_lo = QPNP_LED_PERIOD_2_LO;
+		lut_params.lut_pause_hi = QPNP_LED_PERIOD_2_HI;
+		ramp_step_ms = QPNP_LED_PERIOD_2_STEP_MS;
+	}
+	pr_info("blink=%d  hi=%d lo=%d\n",
+		lut_params.blink_value,
+		lut_params.lut_pause_hi,lut_params.lut_pause_lo);
+	*/
 
 	QPNP_SET_PAUSE_CNT(lut_config->lut_pause_lo_cnt,
 			lut_params.lut_pause_lo, ramp_step_ms);
