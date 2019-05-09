@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2014-2017, The Linux Foundation. All rights reserved.
+ * Copyright (c) 2014-2017, 2019, The Linux Foundation. All rights reserved.
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 2 and
@@ -3172,7 +3172,7 @@ static struct snd_soc_dai_link msm8996_hdmi_dai_link[] = {
 	.codec_dai_name = "tfa98xx-aif-6-34",
 	.codec_name = "tfa9888.6-0034",
 	#else
-		.codec_name = "msm-hdmi-audio-codec-rx",
+		.codec_name = "msm-ext-disp-audio-codec-rx",
 		.codec_dai_name = "msm_hdmi_audio_codec_rx_dai",
 		#endif
 		.no_pcm = 1,
