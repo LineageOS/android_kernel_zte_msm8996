@@ -250,7 +250,7 @@ static struct fg_mem_setting settings[FG_MEM_SETTING_MAX] = {
 	SETTING(CHG_TERM_CURRENT, 0x4F8,   2,      250),
 	SETTING(IRQ_VOLT_EMPTY,	 0x458,   3,      3100),
 	SETTING(CUTOFF_VOLTAGE,	 0x40C,   0,      3200),
-	SETTING(VBAT_EST_DIFF,	 0x000,   0,      200),
+	SETTING(VBAT_EST_DIFF,	 0x000,   0,      150),
 	SETTING(DELTA_SOC,	 0x450,   3,      2),
 	SETTING(BATT_LOW,	 0x458,   0,      4200),
 	SETTING(THERM_DELAY,	 0x4AC,   3,      0),
@@ -327,13 +327,13 @@ module_param_named(
 	first_est_dump, fg_est_dump, int, 00600
 );
 
-char *fg_batt_type_default = "zte_p894a01_3000mah";
 #if defined(CONFIG_BOARD_CANDICE)
 char *fg_batt_type = "ZTE_BATTERY_DATA_ID_2";
-#else
+#elif defined(CONFIG_BOARD_AILSA_II)
 char *fg_batt_type = "ZTE_BATTERY_DATA_ID_1";
+#else
+static char *fg_batt_type;
 #endif
-
 module_param_named(
 	battery_type, fg_batt_type, charp, 00600
 );
@@ -3618,7 +3618,7 @@ static bool is_battery_missing(struct fg_chip *chip)
 		return false;
 	}
 
-	pr_info("fg_batt_sts = %d\n", fg_batt_sts);
+	pr_debug("fg_batt_sts = %d\n", fg_batt_sts);
 	return (fg_batt_sts & BATT_MISSING_STS) ? true : false;
 }
 
@@ -6424,14 +6424,8 @@ wait:
 	if (fg_debug_mask & FG_STATUS)
 		pr_info("battery id = %dKOhms\n", batt_id);
 
-#if defined(CONFIG_BOARD_AILSA_II)
-	profile_node = of_batterydata_get_best_profile(batt_node, "bms",
-							NULL);
-	fg_batt_type = NULL;
-#else
 	profile_node = of_batterydata_get_best_profile(batt_node, batt_id,
 							fg_batt_type);
-#endif
 	if (IS_ERR_OR_NULL(profile_node)) {
 		rc = PTR_ERR(profile_node);
 		if (rc == -EPROBE_DEFER) {
