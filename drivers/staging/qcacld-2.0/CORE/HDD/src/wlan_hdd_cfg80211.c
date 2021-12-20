@@ -394,7 +394,6 @@ static struct ieee80211_supported_band wlan_hdd_band_2_4_GHZ =
     .ht_cap.mcs.tx_params  = IEEE80211_HT_MCS_TX_DEFINED,
     .vht_cap.cap = IEEE80211_VHT_CAP_MAX_MPDU_LENGTH_11454
                             | IEEE80211_VHT_CAP_SHORT_GI_80
-                            | IEEE80211_VHT_CAP_TXSTBC
 #if (LINUX_VERSION_CODE > KERNEL_VERSION(3,4,0)) || defined(WITH_BACKPORTS)
                             | (IEEE80211_VHT_CAP_RXSTBC_MASK &
                               ( IEEE80211_VHT_CAP_RXSTBC_1
@@ -425,7 +424,6 @@ static struct ieee80211_supported_band wlan_hdd_band_5_GHZ =
     .vht_cap.vht_supported = 1,
     .vht_cap.cap = IEEE80211_VHT_CAP_MAX_MPDU_LENGTH_11454
                  | IEEE80211_VHT_CAP_SHORT_GI_80
-                 | IEEE80211_VHT_CAP_TXSTBC
 #if (LINUX_VERSION_CODE > KERNEL_VERSION(3,4,0))
                  | (IEEE80211_VHT_CAP_RXSTBC_MASK &
                    ( IEEE80211_VHT_CAP_RXSTBC_1
@@ -16777,6 +16775,23 @@ void wlan_hdd_update_wiphy(struct wiphy *wiphy,
         if (NULL != wiphy->bands[HDD_NL80211_BAND_5GHZ])
             wiphy->bands[HDD_NL80211_BAND_5GHZ]->ht_cap.cap |=
                                                     IEEE80211_HT_CAP_TX_STBC;
+    }
+
+    status = ccmCfgGetInt(ctx->hHal, WNI_CFG_VHT_TXSTBC, &val32);
+    if (status != eHAL_STATUS_SUCCESS) {
+        VOS_TRACE(VOS_MODULE_ID_VOSS, VOS_TRACE_LEVEL_ERROR,
+                  "%s: could not get VHT TX STBC",
+                  __func__);
+        val32 = 0;
+    }
+
+    if (val32) {
+        if (NULL != wiphy->bands[HDD_NL80211_BAND_2GHZ])
+            wiphy->bands[HDD_NL80211_BAND_2GHZ]->vht_cap.cap |=
+                                                    IEEE80211_VHT_CAP_TXSTBC;
+        if (NULL != wiphy->bands[HDD_NL80211_BAND_5GHZ])
+            wiphy->bands[HDD_NL80211_BAND_5GHZ]->vht_cap.cap |=
+                                                    IEEE80211_VHT_CAP_TXSTBC;
     }
 }
 
