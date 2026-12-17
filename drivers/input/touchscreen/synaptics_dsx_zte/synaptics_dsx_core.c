@@ -930,9 +930,18 @@ static ssize_t synaptics_rmi4_wake_gesture_write(struct file *file,
 				const char __user *buffer, size_t count, loff_t *pos)
 {
 	unsigned int input;
+	char buf[4] = {0};
 	struct synaptics_rmi4_data *rmi4_data = dev_get_drvdata(&dev_zte);
 
-	if (sscanf(buffer, "%u", &input) != 1)
+	if (count > 2)
+		return -EINVAL;
+
+	if (copy_from_user(buf, buffer, count)) {
+		pr_info("%s: read proc input error.\n", __func__);
+		return -EINVAL;
+	}
+
+	if (sscanf(buf, "%u", &input) != 1)
 		return -EINVAL;
 
 	input = input > 0 ? 1 : 0;
@@ -969,9 +978,18 @@ static ssize_t synaptics_rmi4_glove_write(struct file *file,
 	const char __user *buffer, size_t count, loff_t *pos)
 {
 	unsigned int input;
+	char buf[4] = {0};
 	struct synaptics_rmi4_data *rmi4_data = dev_get_drvdata(&dev_zte);
 
-	if (sscanf(buffer, "%u", &input) != 1)
+	if (count > 2)
+		return -EINVAL;
+
+	if (copy_from_user(buf, buffer, count)) {
+		pr_info("%s: read proc input error.\n", __func__);
+		return -EINVAL;
+	}
+
+	if (sscanf(buf, "%u", &input) != 1)
 		return -EINVAL;
 
 	input = input > 0 ? 1 : 0;
@@ -1037,9 +1055,18 @@ static ssize_t synaptics_rmi4_smart_cover_write(struct file *file,
 	const char __user *buffer, size_t count, loff_t *pos)
 {
 	unsigned int input;
+	char buf[4] = {0};
 	struct synaptics_rmi4_data *rmi4_data = dev_get_drvdata(&dev_zte);
 
-	if (sscanf(buffer, "%u", &input) != 1)
+	if (count > 2)
+		return -EINVAL;
+
+	if (copy_from_user(buf, buffer, count)) {
+		pr_info("%s: read proc input error.\n", __func__);
+		return -EINVAL;
+	}
+
+	if (sscanf(buf, "%u", &input) != 1)
 		return -EINVAL;
 
 	input = input > 0 ? 1 : 0;
