@@ -2567,7 +2567,7 @@ static int qpnp_flash_led_probe(struct platform_device *pdev)
 		return -ENODEV;
 	}
 
-	match = of_match_device(spmi_match_table, &spmi->dev);
+	match = of_match_device(spmi_match_table, &pdev->dev);
 	check_hw_version = (check_hw_version_t)match->data;
 	if (check_hw_version && !check_hw_version())
 		return 0;
