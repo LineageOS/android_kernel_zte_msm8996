@@ -1376,8 +1376,10 @@ static int rgb_bh1745_remove(struct i2c_client *client)
 }
 
 /*In suspend and resume function,we only control the als,leave pls alone*/
-static int rgb_bh1745_suspend(struct i2c_client *client, pm_message_t mesg)
+#ifdef CONFIG_PM_SLEEP
+static int rgb_bh1745_suspend(struct device *dev)
 {
+	struct i2c_client *client = to_i2c_client(dev);
 	struct rgb_bh1745_data *data = i2c_get_clientdata(client);
 	int rc;
 
@@ -1398,8 +1400,9 @@ static int rgb_bh1745_suspend(struct i2c_client *client, pm_message_t mesg)
 	return 0;
 }
 
-static int rgb_bh1745_resume(struct i2c_client *client)
+static int rgb_bh1745_resume(struct device *dev)
 {
+	struct i2c_client *client = to_i2c_client(dev);
 	struct rgb_bh1745_data *data = i2c_get_clientdata(client);
 	int ret = 0;
 
@@ -1417,6 +1420,9 @@ static int rgb_bh1745_resume(struct i2c_client *client)
 
 	return 0;
 }
+#endif
+
+static SIMPLE_DEV_PM_OPS(rgb_bh1745_pm_ops, rgb_bh1745_suspend, rgb_bh1745_resume);
 
 static const struct i2c_device_id rgb_bh1745_id[] = {
 	{"bh1745", 0},
@@ -1434,11 +1440,10 @@ static struct i2c_driver rgb_bh1745_driver = {
 			.name = BH1745_DRV_NAME,
 			.owner = THIS_MODULE,
 			.of_match_table = rgb_bh1745_match_table,
+			.pm = &rgb_bh1745_pm_ops,
 		},
 	.probe = rgb_bh1745_probe,
 	.remove = rgb_bh1745_remove,
-	.suspend = rgb_bh1745_suspend,
-	.resume = rgb_bh1745_resume,
 	.id_table = rgb_bh1745_id,
 };
 
