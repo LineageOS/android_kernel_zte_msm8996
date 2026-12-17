@@ -3725,6 +3725,7 @@ int dwc3_gadget_init(struct dwc3 *dwc)
 	ret = switch_dev_register(&dwc->sdev);
 	if (ret) {
 		pr_info("%s register switch event error, errno = %d\n", __func__, ret);
+		usb_del_gadget_udc(&dwc->gadget);
 		goto err5;
 	}
 
@@ -3734,7 +3735,6 @@ int dwc3_gadget_init(struct dwc3 *dwc)
 
 err5:
 	kfree(dwc->zlp_buf);
-	switch_dev_unregister(&dwc->sdev);
 
 err4:
 	dwc3_gadget_free_endpoints(dwc);
@@ -3760,6 +3760,11 @@ err0:
 
 void dwc3_gadget_exit(struct dwc3 *dwc)
 {
+	if (dwc->sdev.dev) {
+		switch_dev_unregister(&dwc->sdev);
+		dwc->sdev.dev = NULL;
+	}
+
 	if (dwc->is_drd) {
 		pm_runtime_put(&dwc->gadget.dev);
 		pm_runtime_disable(&dwc->gadget.dev);
