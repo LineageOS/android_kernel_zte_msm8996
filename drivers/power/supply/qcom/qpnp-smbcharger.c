@@ -1297,7 +1297,10 @@ static int zte_get_usbin_voltage_now(struct smbchg_chip *chip)
 	int rc;
 	struct qpnp_vadc_result adc_result;
 
-	rc = qpnp_vadc_read(chip->vadc_dev, USBIN, &adc_result);
+	if (!chip->vusb_vadc_dev)
+		return 0;
+
+	rc = qpnp_vadc_read(chip->vusb_vadc_dev, USBIN, &adc_result);
 	if (rc) {
 		pr_smb(PR_STATUS, "error USBIN read rc = %d\n", rc);
 		return 0;
@@ -3680,6 +3683,7 @@ static void smbchg_cc_esr_wa_check(struct smbchg_chip *chip)
 {
 	int rc, esr_count;
 	struct power_supply *parallel_psy = get_parallel_psy(chip);
+	union power_supply_propval pval = {0, };
 
 	if (!(chip->wa_flags & SMBCHG_CC_ESR_WA))
 		return;
@@ -3734,7 +3738,9 @@ static void smbchg_cc_esr_wa_check(struct smbchg_chip *chip)
 	msleep(SW_ESR_PULSE_MS);
 	pr_smb(PR_STATUS, "Raising charge current for ESR pulse\n");
 	smbchg_relax(chip, PM_ESR_PULSE);
-	power_supply_set_present(parallel_psy, true);
+	pval.intval = true;
+	power_supply_set_property(parallel_psy,
+			POWER_SUPPLY_PROP_PRESENT, &pval);
 	smbchg_sw_esr_pulse_en(chip, false);
 }
 
@@ -3970,7 +3976,7 @@ static int smbchg_config_chg_battery_type(struct smbchg_chip *chip)
 	}
 
 	profile_node = of_batterydata_get_best_profile(batt_node,
-				prop.intval / 1000, fg_batt_type);
+				prop.intval / 1000, NULL);
 	if (IS_ERR_OR_NULL(profile_node)) {
 		rc = PTR_ERR(profile_node);
 		pr_err("couldn't find profile handle %d\n", rc);
@@ -4927,8 +4933,8 @@ static void smbchg_hvdcp_det_work(struct work_struct *work)
 	}
 	else {
 			charge_type_oem = CHARGER_TYPE_DCP;
-			if (chip->psy_registered)
-			    power_supply_changed(&chip->batt_psy);
+			if (chip->batt_psy)
+			    power_supply_changed(chip->batt_psy);
 	}
 	smbchg_relax(chip, PM_DETECT_HVDCP);
 	pr_info("ZTE charge_type_oem=%d", charge_type_oem);
@@ -7119,6 +7125,7 @@ static irqreturn_t usbin_ov_handler(int irq, void *_chip)
 	int rc;
 	u8 reg;
 	bool usb_present;
+	union power_supply_propval pval = { .intval = 0 };
 
 	rc = smbchg_read(chip, &reg, chip->usb_chgpth_base + RT_STS, 1);
 	if (rc < 0) {
@@ -7137,8 +7144,9 @@ static irqreturn_t usbin_ov_handler(int irq, void *_chip)
 		pr_smb(PR_MISC, "remove usb psy health OV\n");
 		if (chip->usb_psy) {
 			pr_smb(PR_MISC, "setting usb psy health OV\n");
-			rc = power_supply_set_health_state(chip->usb_psy,
-					POWER_SUPPLY_HEALTH_GOOD);
+			pval.intval = POWER_SUPPLY_PROP_HEALTH;
+			rc = power_supply_set_property(chip->usb_psy,
+					POWER_SUPPLY_PROP_HEALTH, &pval);
 			if (rc)
 				pr_smb(PR_STATUS,
 					"usb psy does not allow updating prop %d rc = %d\n",
@@ -7605,7 +7613,7 @@ static int rerun_apsd_zte(const char *val, const struct kernel_param *kp)
 		}
 		/* fake an insertion */
 		msleep(500);
-		set_usb_psy_dp_dm(zte_chip, POWER_SUPPLY_DP_DM_DPF_DMF);
+		set_dpdm_psy(zte_chip, POWER_SUPPLY_DP_DM_DPF_DMF);
 		pr_smb(PR_MISC, "Faking Insertion\n");
 		ret= fake_insertion_removal(zte_chip, true);
 		if (ret < 0) {
@@ -9657,10 +9665,10 @@ static int smbchg_probe(struct platform_device *pdev)
 
 	rc = zte_read_s3_type(&s3_src_reg);
 	if (rc) {
-		dev_err(&spmi->dev, "Unable to program s3 source rc: %d\n", rc);
+		dev_err(chip->dev, "Unable to program s3 source rc: %d\n", rc);
 		return rc;
 	}
-	dev_info(&spmi->dev, "s3_src_reg: %d\n", s3_src_reg);
+	dev_info(chip->dev, "s3_src_reg: %d\n", s3_src_reg);
 
 	if (s3_src_reg != 0)
 		smb_set_shipmode();
