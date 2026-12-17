@@ -974,10 +974,10 @@ static int ak49xx_init_supplies(struct ak49xx *ak49xx,
 			goto err_get;
 		}
 
-		ret = regulator_set_optimum_mode(ak49xx->supplies[i].consumer,
+		ret = regulator_set_load(ak49xx->supplies[i].consumer,
 						pdata->regulator[i].optimum_uA);
 		if (ret < 0) {
-			pr_err("%s: Setting regulator optimum mode failed for "
+			pr_err("%s: Setting regulator load failed for "
 				"regulator %s err = %d\n", __func__,
 				ak49xx->supplies[i].supply, ret);
 			goto err_get;
@@ -1047,7 +1047,7 @@ static void ak49xx_disable_supplies(struct ak49xx *ak49xx,
 			continue;
 		regulator_set_voltage(ak49xx->supplies[i].consumer, 0,
 				      pdata->regulator[i].max_uV);
-		regulator_set_optimum_mode(ak49xx->supplies[i].consumer, 0);
+		regulator_set_load(ak49xx->supplies[i].consumer, 0);
 	}
 	regulator_bulk_free(ak49xx->num_of_supplies, ak49xx->supplies);
 	kfree(ak49xx->supplies);
@@ -1734,8 +1734,10 @@ static int ak49xx_slim_device_down(struct slim_device *sldev)
 	return 0;
 }
 
-static int ak49xx_slim_resume(struct slim_device *sldev)
+#ifdef CONFIG_PM_SLEEP
+static int ak49xx_slim_resume(struct device *dev)
 {
+	struct slim_device *sldev = to_slim_device(dev);
 	struct ak49xx *ak49xx = slim_get_devicedata(sldev);
 #ifdef CONTROL_IF_SPI
 	return 0;
@@ -1743,17 +1745,23 @@ static int ak49xx_slim_resume(struct slim_device *sldev)
 	return ak49xx_core_res_resume(&ak49xx->core_res);
 }
 
-static int ak49xx_slim_suspend(struct slim_device *sldev, pm_message_t pmesg)
+static int ak49xx_slim_suspend(struct device *dev)
 {
+	struct slim_device *sldev = to_slim_device(dev);
 	struct ak49xx *ak49xx = slim_get_devicedata(sldev);
 #ifdef CONTROL_IF_SPI
 	return 0;
 #endif
-	return ak49xx_core_res_suspend(&ak49xx->core_res, pmesg);
+	return ak49xx_core_res_suspend(&ak49xx->core_res, PMSG_SUSPEND);
 }
+#endif
 
-static int ak49xx_spi_resume(struct spi_device *spi)
+static SIMPLE_DEV_PM_OPS(ak49xx_slim_pm_ops, ak49xx_slim_suspend, ak49xx_slim_resume);
+
+#ifdef CONFIG_PM_SLEEP
+static int ak49xx_spi_resume(struct device *dev)
 {
+	struct spi_device *spi = to_spi_device(dev);
 	struct ak49xx *ak49xx = dev_get_drvdata(&spi->dev);
 #ifndef CONTROL_IF_SPI
 	return 0;
@@ -1764,17 +1772,21 @@ static int ak49xx_spi_resume(struct spi_device *spi)
 		return 0;
 }
 
-static int ak49xx_spi_suspend(struct spi_device *spi, pm_message_t pmesg)
+static int ak49xx_spi_suspend(struct device *dev)
 {
+	struct spi_device *spi = to_spi_device(dev);
 	struct ak49xx *ak49xx = dev_get_drvdata(&spi->dev);
 #ifndef CONTROL_IF_SPI
 	return 0;
 #endif
 	if (ak49xx)
-		return ak49xx_core_res_suspend(&ak49xx->core_res, pmesg);
+		return ak49xx_core_res_suspend(&ak49xx->core_res, PMSG_SUSPEND);
 	else
 		return 0;
 }
+#endif
+
+static SIMPLE_DEV_PM_OPS(ak49xx_spi_pm_ops, ak49xx_spi_suspend, ak49xx_spi_resume);
 
 static const struct slim_device_id ak4960_slimtest_id[] = {
 	{"ak4960-slim-pgd", 0},
@@ -1785,12 +1797,11 @@ static struct slim_driver ak4960_slim_driver = {
 	.driver = {
 		.name = "ak4960-slim",
 		.owner = THIS_MODULE,
+		.pm = &ak49xx_slim_pm_ops,
 	},
 	.probe		= ak49xx_slim_probe,
 	.remove		= ak49xx_slim_remove,
 	.id_table		= ak4960_slimtest_id,
-	.resume		= ak49xx_slim_resume,
-	.suspend		= ak49xx_slim_suspend,
 };
 
 static struct spi_driver ak4960_spi_driver = {
@@ -1798,11 +1809,10 @@ static struct spi_driver ak4960_spi_driver = {
 		.name	= "ak4960-spi",
 		.bus		= &spi_bus_type,
 		.owner	= THIS_MODULE,
+		.pm		= &ak49xx_spi_pm_ops,
 	},
 	.probe		= ak49xx_spi_probe,
 	.remove		= ak49xx_spi_remove,
-	.resume		= ak49xx_spi_resume,
-	.suspend		= ak49xx_spi_suspend,
 };
 #ifdef CONFIG_AK4961_CODEC
 static const struct slim_device_id ak4961_slimtest_id[] = {
@@ -1814,12 +1824,11 @@ static struct slim_driver ak4961_slim_driver = {
 	.driver = {
 		.name = "ak4961-slim",
 		.owner = THIS_MODULE,
+		.pm = &ak49xx_slim_pm_ops,
 	},
 	.probe			= ak49xx_slim_probe,
 	.remove			= ak49xx_slim_remove,
 	.id_table		= ak4961_slimtest_id,
-	.resume		= ak49xx_slim_resume,
-	.suspend		= ak49xx_slim_suspend,
 	.device_up		= ak49xx_slim_device_up,
 	.reset_device	= ak49xx_slim_device_reset,
 	.device_down	= ak49xx_slim_device_down,
@@ -1837,11 +1846,10 @@ static struct spi_driver ak4961_spi_driver = {
 		/* .bus	= &spi_bus_type, */
 		.owner	= THIS_MODULE,
 		.of_match_table = ak4961_match_table,
+		.pm		= &ak49xx_spi_pm_ops,
 	},
 	.probe		= ak49xx_spi_probe,
 	.remove		= ak49xx_spi_remove,
-	.resume		= ak49xx_spi_resume,
-	.suspend	= ak49xx_spi_suspend,
 };
 #endif
 #ifdef CONFIG_AK4962_CODEC
@@ -1854,12 +1862,11 @@ static struct slim_driver ak4962_slim_driver = {
 	.driver = {
 		.name = "ak4962-slim",
 		.owner = THIS_MODULE,
+		.pm = &ak49xx_slim_pm_ops,
 	},
 	.probe			= ak49xx_slim_probe,
 	.remove			= ak49xx_slim_remove,
 	.id_table		= ak4962_slimtest_id,
-	.resume		= ak49xx_slim_resume,
-	.suspend		= ak49xx_slim_suspend,
 	.device_up		= ak49xx_slim_device_up,
 	.reset_device	= ak49xx_slim_device_reset,
 	.device_down	= ak49xx_slim_device_down,
@@ -1876,11 +1883,10 @@ static struct spi_driver ak4962_spi_driver = {
 		/*.bus	= &spi_bus_type,*/
 		.owner	= THIS_MODULE,
 		.of_match_table = ak4962_match_table,
+		.pm		= &ak49xx_spi_pm_ops,
 	},
 	.probe		= ak49xx_spi_probe,
 	.remove		= ak49xx_spi_remove,
-	.resume		= ak49xx_spi_resume,
-	.suspend	= ak49xx_spi_suspend,
 };
 #endif
 static int __init ak49xx_init(void)

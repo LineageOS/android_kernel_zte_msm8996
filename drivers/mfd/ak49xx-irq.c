@@ -427,15 +427,7 @@ int ak49xx_request_irq(struct ak49xx_core_resource *ak49xx_res,
 	virq = phyirq_to_virq(ak49xx_res, irq);
 
 	pr_debug("%s: virq = %d\n", __func__, virq);
-	/*
-	 * ARM needs us to explicitly flag the IRQ as valid
-	 * and will set them noprobe when we do so.
-	 */
-#if defined(CONFIG_ARM) || defined(CONFIG_ARM64)
-	set_irq_flags(virq, IRQF_VALID);
-#else
-	set_irq_noprobe(virq);
-#endif
+	irq_set_noprobe(virq);
 
 	return request_threaded_irq(virq, NULL, handler, IRQF_TRIGGER_RISING,
 			name, data);
