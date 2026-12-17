@@ -119,7 +119,8 @@ bool          clk_run = false;
 static char nfc_id[51] = "NXP-PN65T-NA-NA-NA";
 static int nfc_id_read_proc(struct seq_file *m, void *v)
 {
-	return seq_printf(m, "%s\n", nfc_id);
+	seq_printf(m, "%s\n", nfc_id);
+	return 0;
 }
 
 static int nfc_proc_open(struct inode *inode, struct file *file)
