@@ -7572,7 +7572,7 @@ static inline int get_bpd(const char *name)
 #define AICL_ADC_BIT			BIT(6)
 
 int adsp_rerun_z = 1;
-static int rerun_apsd_zte(const char *val, struct kernel_param *kp)
+static int rerun_apsd_zte(const char *val, const struct kernel_param *kp)
 {
 	int ret;
 
@@ -9030,7 +9030,7 @@ static void smbchg_chgtype_update(struct work_struct *work)
 }
 #endif
 static int heartbeat_ms = 0;
-static int set_heartbeat_ms(const char *val, struct kernel_param *kp)
+static int set_heartbeat_ms(const char *val, const struct kernel_param *kp)
 {
 	int ret;
 
@@ -9209,7 +9209,7 @@ static void update_heartbeat(struct work_struct *work)
 }
 
 static int charger_present = 0;
-static int charger_present_get(char *buf, struct kernel_param *kp)
+static int charger_present_get(char *buf, const struct kernel_param *kp)
 {
 	int usb_present=is_usb_present(zte_chip);
 

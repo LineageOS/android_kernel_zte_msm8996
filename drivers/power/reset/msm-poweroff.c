@@ -121,11 +121,11 @@ struct reset_attribute {
 module_param_call(download_mode, dload_set, param_get_int,
 			&download_mode, 0644);
 
-static int dload_ignore_sd_dump_set(const char *val, struct kernel_param *kp);
+static int dload_ignore_sd_dump_set(const char *val, const struct kernel_param *kp);
 module_param_call(ignore_sd_dump, dload_ignore_sd_dump_set, param_get_int,
 			&ignore_sd_dump, 0644);
 
-static int dload_ignore_sd_dump_set(const char *val, struct kernel_param *kp)
+static int dload_ignore_sd_dump_set(const char *val, const struct kernel_param *kp)
 {
 	int ret;
 	int old_val = ignore_sd_dump;

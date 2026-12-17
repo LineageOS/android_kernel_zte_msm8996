@@ -109,7 +109,7 @@ static int zte_batt_switch_init(void)
  *hardware will poweroff after 7.3second automatically when pin from
  *low to high (rising edge triggered) and holding it high for at least 1 ms
  */
-static int poweroff_bs_set(const char *val, struct kernel_param *kp)
+static int poweroff_bs_set(const char *val, const struct kernel_param *kp)
 {
     int ret;
 
@@ -134,7 +134,7 @@ static int poweroff_bs_set(const char *val, struct kernel_param *kp)
 module_param_call(poweroff_bs, poweroff_bs_set, NULL,
             &poweroff_bs, 0644);
 
-static int factory_mode_set(const char *val, struct kernel_param *kp)
+static int factory_mode_set(const char *val, const struct kernel_param *kp)
 {
     int ret;
 
@@ -151,7 +151,7 @@ static int factory_mode_set(const char *val, struct kernel_param *kp)
     return 0;
 }
 
-static int factory_mode_get(char *buffer, struct kernel_param *kp)
+static int factory_mode_get(char *buffer, const struct kernel_param *kp)
 {
     return  sprintf(buffer,"%d",is_factory_mode);
 }
@@ -180,7 +180,7 @@ EXPORT_SYMBOL(battery_switch_enable);
   *Emode function to enable/disable 0% shutdown
   */
 int enable_to_shutdown = 1;
-static int set_enable_to_shutdown(const char *val, struct kernel_param *kp)
+static int set_enable_to_shutdown(const char *val, const struct kernel_param *kp)
 {
     int ret;
 
@@ -200,7 +200,7 @@ module_param_call(enable_to_shutdown, set_enable_to_shutdown, param_get_uint,
 bool demo_charging_policy = 0;
 extern int schedule_zte_charge_policy_work(int msecs);
 
-static int set_longtime_chg_protect(const char *val, struct kernel_param *kp)
+static int set_longtime_chg_protect(const char *val, const struct kernel_param *kp)
 {
 	int ret;
 
@@ -218,7 +218,7 @@ static int set_longtime_chg_protect(const char *val, struct kernel_param *kp)
 module_param_call(demo_charging_policy, set_longtime_chg_protect, param_get_int, &demo_charging_policy, 0644);
 
 static int zte_misc_charging_enabled;//defined in ****-charger.c
-static int zte_misc_control_charging(const char *val, struct kernel_param *kp)
+static int zte_misc_control_charging(const char *val, const struct kernel_param *kp)
 {
     struct power_supply *batt_psy;
     int rc;
@@ -250,7 +250,7 @@ static int zte_misc_control_charging(const char *val, struct kernel_param *kp)
 
     return 0;
 }
-static int zte_misc_get_charging_enabled_node(char *val, struct kernel_param *kp)
+static int zte_misc_get_charging_enabled_node(char *val, const struct kernel_param *kp)
 {
     struct power_supply *batt_psy;
     int rc;
@@ -436,7 +436,7 @@ static int fp_msg_disable = 0;
 static int fp_msg_type = FINGERPRINT_ERROR;
 
 extern void fb_blank_update_oem(void);/* defined in drivers\video\fbdev\core\fbmem.c */
-static int fp_msg_type_set(const char *val, struct kernel_param *kp)
+static int fp_msg_type_set(const char *val, const struct kernel_param *kp)
 {
     int ret;
 
@@ -468,7 +468,7 @@ module_param(fp_msg_disable, int, 0644);
 
 /*ZTE_PM shipmode begin*********************************************************************/
 static int shipmode_zte = -1;
-static int zte_misc_control_shipmode(const char *val, struct kernel_param *kp)
+static int zte_misc_control_shipmode(const char *val, const struct kernel_param *kp)
 {
     struct power_supply *batt_psy;
     int rc;
@@ -498,7 +498,7 @@ static int zte_misc_control_shipmode(const char *val, struct kernel_param *kp)
 
     return 0;
 }
-static int zte_misc_get_shipmode_node(char *val, struct kernel_param *kp)
+static int zte_misc_get_shipmode_node(char *val, const struct kernel_param *kp)
 {
     struct power_supply *batt_psy;
     int rc;
@@ -528,7 +528,7 @@ module_param_call(shipmode_zte, zte_misc_control_shipmode, zte_misc_get_shipmode
 extern int get_design_capacity(void);
 static int design_capacity = -1;
 
-static int zte_misc_get_design_capacity(char *val, struct kernel_param *kp)
+static int zte_misc_get_design_capacity(char *val, const struct kernel_param *kp)
 {
 	int zte_design_capacity = 0;
 
