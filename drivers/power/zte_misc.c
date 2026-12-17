@@ -234,11 +234,11 @@ static int zte_misc_control_charging(const char *val, const struct kernel_param 
     batt_psy = power_supply_get_by_name("battery");
     if (batt_psy) {
         if (zte_misc_charging_enabled != 0) {
-            rc = batt_psy->set_property(batt_psy,
+            rc = power_supply_set_property(batt_psy,
                     POWER_SUPPLY_PROP_CHARGING_ENABLED, &enable);
             pr_info("%s: enable charging\n",__func__);
         } else {
-            rc = batt_psy->set_property(batt_psy,
+            rc = power_supply_set_property(batt_psy,
                     POWER_SUPPLY_PROP_CHARGING_ENABLED, &disable);
             pr_info("%s: disable charging\n",__func__);
         }
@@ -258,7 +258,7 @@ static int zte_misc_get_charging_enabled_node(char *val, const struct kernel_par
 
     batt_psy = power_supply_get_by_name("battery");
     if (batt_psy) {
-        rc = batt_psy->get_property(batt_psy,
+        rc = power_supply_get_property(batt_psy,
                     POWER_SUPPLY_PROP_CHARGING_ENABLED, &pval);
             pr_info("%s: enable charging status %d\n",__func__,pval.intval);
         if (rc) {
@@ -484,7 +484,7 @@ static int zte_misc_control_shipmode(const char *val, const struct kernel_param 
     batt_psy = power_supply_get_by_name("battery");
     if (batt_psy) {
         if (shipmode_zte == 0) {
-            rc = batt_psy->set_property(batt_psy,
+            rc = power_supply_set_property(batt_psy,
                     POWER_SUPPLY_PROP_SHIPMODE, &enable);
             if (rc) {
                 pr_err("Warnning:ship enter error %d\n", rc);
@@ -506,7 +506,7 @@ static int zte_misc_get_shipmode_node(char *val, const struct kernel_param *kp)
 
     batt_psy = power_supply_get_by_name("battery");
     if (batt_psy) {
-        rc = batt_psy->get_property(batt_psy,
+        rc = power_supply_get_property(batt_psy,
                     POWER_SUPPLY_PROP_SHIPMODE, &pval);
         if (rc) {
             pr_err("Get shipmode node error: %d\n", rc);
