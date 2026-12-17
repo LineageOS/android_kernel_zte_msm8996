@@ -231,9 +231,8 @@ static void param_set_mask(struct snd_pcm_hw_params *p, int n, unsigned bit)
 
 static void msm8996_ext_control(struct snd_soc_codec *codec)
 {
-	struct snd_soc_dapm_context *dapm = &codec->dapm;
+	struct snd_soc_dapm_context *dapm = snd_soc_codec_get_dapm(codec);
 
-	mutex_lock(&codec->mutex);
 	pr_debug("%s: msm8996_spk_control = %d", __func__,
 		 msm8996_spk_control);
 	if (msm8996_spk_control == MSM8996_SPK_ON) {
@@ -243,7 +242,6 @@ static void msm8996_ext_control(struct snd_soc_codec *codec)
 		snd_soc_dapm_disable_pin(dapm, "Lineout_1 amp");
 		snd_soc_dapm_disable_pin(dapm, "Lineout_2 amp");
 	}
-	mutex_unlock(&codec->mutex);
 	snd_soc_dapm_sync(dapm);
 }
 
@@ -345,7 +343,7 @@ static int rcv_sw_control_put(struct snd_kcontrol *kcontrol,
 
 static int msm8996_hifi_ctrl(struct snd_soc_codec *codec)
 {
-	struct snd_soc_dapm_context *dapm = &codec->dapm;
+	struct snd_soc_dapm_context *dapm = snd_soc_codec_get_dapm(codec);
 	struct snd_soc_card *card = codec->component.card;
 	struct msm8996_asoc_mach_data *pdata =
 				snd_soc_card_get_drvdata(card);
@@ -356,7 +354,6 @@ static int msm8996_hifi_ctrl(struct snd_soc_codec *codec)
 		pr_err("%s: hph_en1_gpio is invalid\n", __func__);
 		return -EINVAL;
 	}
-	mutex_lock(&codec->mutex);
 	if (msm_hifi_control == MSM8996_HIFI_ON) {
 		gpio_direction_output(pdata->hph_en1_gpio, 1);
 		/* 5msec delay needed as per HW requirement */
@@ -364,7 +361,6 @@ static int msm8996_hifi_ctrl(struct snd_soc_codec *codec)
 	} else {
 		gpio_direction_output(pdata->hph_en1_gpio, 0);
 	}
-	mutex_unlock(&codec->mutex);
 	snd_soc_dapm_sync(dapm);
 	return 0;
 }
@@ -408,13 +404,15 @@ static int msm_snd_enable_codec_ext_clk(struct snd_soc_codec *codec,
 static int msm8996_mclk_event(struct snd_soc_dapm_widget *w,
 				 struct snd_kcontrol *kcontrol, int event)
 {
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
+
 	pr_debug("%s: chenjun:event = %d\n", __func__, event); /* ZTE_chenjun */
 
 	switch (event) {
 	case SND_SOC_DAPM_PRE_PMU:
-		return msm_snd_enable_codec_ext_clk(w->codec, 1, true);
+		return msm_snd_enable_codec_ext_clk(codec, 1, true);
 	case SND_SOC_DAPM_POST_PMD:
-		return msm_snd_enable_codec_ext_clk(w->codec, 0, true);
+		return msm_snd_enable_codec_ext_clk(codec, 0, true);
 	}
 	return 0;
 }
@@ -457,7 +455,8 @@ static int msm_ext_ultrasound_event(struct snd_soc_dapm_widget *w,
 static int msm_hifi_ctrl_event(struct snd_soc_dapm_widget *w,
 				    struct snd_kcontrol *k, int event)
 {
-	struct snd_soc_card *card = w->codec->component.card;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
+	struct snd_soc_card *card = codec->component.card;
 	struct msm8996_asoc_mach_data *pdata =
 				snd_soc_card_get_drvdata(card);
 	int ret = 0;
@@ -1705,9 +1704,10 @@ static int msm_audrx_init(struct snd_soc_pcm_runtime *rtd)
 {
 	int err;
 	struct snd_soc_codec *codec = rtd->codec;
-	struct snd_soc_dapm_context *dapm = &codec->dapm;
+	struct snd_soc_dapm_context *dapm = snd_soc_codec_get_dapm(codec);
 	struct snd_soc_dai *cpu_dai = rtd->cpu_dai;
 	struct snd_soc_dai *codec_dai = rtd->codec_dai;
+	struct snd_soc_card *card;
 
 	/* Codec SLIMBUS configuration
 	 * RX1, RX2, RX3, RX4, RX5, RX6, RX7, RX8, RX9, RX10, RX11, RX12, RX13
@@ -1800,16 +1800,18 @@ static int msm_audrx_init(struct snd_soc_pcm_runtime *rtd)
 	}
 
 	/* start mbhc */
-	err = snd_soc_jack_new(codec, "Headset Jack",
-			       (SND_JACK_HEADSET | SND_JACK_OC_HPHL |
-				SND_JACK_OC_HPHR | SND_JACK_UNSUPPORTED),
-			       &hs_jack);
+	card = rtd->card;
+	err = snd_soc_card_jack_new(card, "Headset Jack",
+				   (SND_JACK_HEADSET | SND_JACK_OC_HPHL |
+					SND_JACK_OC_HPHR | SND_JACK_UNSUPPORTED),
+			       &hs_jack, NULL, 0);
 	if (err) {
 		pr_err("failed to create new jack\n");
 		return err;
 	}
-	err = snd_soc_jack_new(codec, "Button Jack",
-					AK4961_JACK_BUTTON_MASK, &button_jack);
+	err = snd_soc_card_jack_new(card, "Button Jack",
+					AK4961_JACK_BUTTON_MASK,
+					&button_jack, NULL, 0);
 	if (err) {
 		pr_err("failed to create new jack\n");
 		return err;

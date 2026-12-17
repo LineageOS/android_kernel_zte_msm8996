@@ -900,7 +900,6 @@ static int ak4490_set_bias_level(struct snd_soc_codec *codec,
 	case SND_SOC_BIAS_OFF:
 		break;
 	}
-	codec->dapm.bias_level = level;
 
 	return 0;
 }
@@ -1428,8 +1427,6 @@ struct snd_soc_codec_driver soc_codec_dev_ak4490 = {
 	.reg_cache_size = ARRAY_SIZE(ak4490_reg),
 	.reg_word_size = sizeof(u8),
 	.reg_cache_default = ak4490_reg,
-	.readable_register = ak4490_readable,
-	.volatile_register = ak4490_volatile,	
 	.dapm_widgets = ak4490_dapm_widgets,
 	.num_dapm_widgets = ARRAY_SIZE(ak4490_dapm_widgets),
 	.dapm_routes = ak4490_intercon,

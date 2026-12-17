@@ -3176,7 +3176,7 @@ static int slim_tx_mixer_get(struct snd_kcontrol *kcontrol,
 {
 	struct snd_soc_dapm_widget_list *wlist = dapm_kcontrol_get_wlist(kcontrol);
 	struct snd_soc_dapm_widget *widget = wlist->widgets[0];
-	struct snd_soc_codec *codec = widget->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(widget->dapm);
 	struct ak4961_priv *ak4961_p = snd_soc_codec_get_drvdata(codec);
 	struct soc_multi_mixer_control *mixer =
 		((struct soc_multi_mixer_control *)kcontrol->private_value);
@@ -3191,7 +3191,7 @@ static int slim_tx_mixer_put(struct snd_kcontrol *kcontrol,
 {
 	struct snd_soc_dapm_widget_list *wlist = dapm_kcontrol_get_wlist(kcontrol);
 	struct snd_soc_dapm_widget *widget = wlist->widgets[0];
-	struct snd_soc_codec *codec = widget->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(widget->dapm);
 	struct ak4961_priv *ak4961_p = snd_soc_codec_get_drvdata(codec);
 	struct ak49xx *core = dev_get_drvdata(codec->dev->parent);
 	struct snd_soc_dapm_update *update = NULL;
@@ -3206,14 +3206,12 @@ static int slim_tx_mixer_put(struct snd_kcontrol *kcontrol,
 		widget->name, ucontrol->id.name, ak4961_p->tx_port_value, widget->shift,
 		ucontrol->value.integer.value[0]);
 
-	mutex_lock(&codec->mutex);
 	//for slim_spi 2014-11-17 星期一 14:37:44
 	if ((ak4961_p->intf_type != AK49XX_INTERFACE_TYPE_SLIMBUS) && (ak4961_p->intf_type != AK49XX_INTERFACE_TYPE_SLIMBUS_SPI)) 
 		{
 			if (dai_id != SB1_CAP) {
 				dev_err(codec->dev, "%s: invalid AIF for I2S mode\n",
 					__func__);
-				mutex_unlock(&codec->mutex);
 				return -EINVAL;
 			}
 		}
@@ -3238,7 +3236,6 @@ static int slim_tx_mixer_put(struct snd_kcontrol *kcontrol,
 						ak4961_p->dai, NUM_CODEC_DAIS)) {
 				dev_dbg(codec->dev, "%s: TX%u is used by other virtual port\n",
 					__func__, port_id + 1);
-				mutex_unlock(&codec->mutex);
 				return 0;
 			}
 			ak4961_p->tx_port_value |= 1 << port_id;
@@ -3256,19 +3253,16 @@ static int slim_tx_mixer_put(struct snd_kcontrol *kcontrol,
 				dev_dbg(codec->dev, "%s: TX%u port is not used by this virtual port\n",
 					__func__, port_id + 1);
 			/* avoid update power function */
-			mutex_unlock(&codec->mutex);
 			return 0;
 		}
 		break;
 	default:
 		pr_err("Unknown AIF %d\n", dai_id);
-		mutex_unlock(&codec->mutex);
 		return -EINVAL;
 	}
 	pr_debug("%s: name %s sname %s updated value %u shift %d\n", __func__,
 		widget->name, widget->sname, ak4961_p->tx_port_value, widget->shift);
 
-	mutex_unlock(&codec->mutex);
 	snd_soc_dapm_mixer_update_power(widget->dapm, kcontrol, enable, update);
 
 	return 0;
@@ -3279,7 +3273,7 @@ static int slim_rx_mux_get(struct snd_kcontrol *kcontrol,
 {
 	struct snd_soc_dapm_widget_list *wlist = dapm_kcontrol_get_wlist(kcontrol);
 	struct snd_soc_dapm_widget *widget = wlist->widgets[0];
-	struct snd_soc_codec *codec = widget->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(widget->dapm);
 	struct ak4961_priv *ak4961_p = snd_soc_codec_get_drvdata(codec);
 
 	ucontrol->value.enumerated.item[0] = ak4961_p->rx_port_value;
@@ -3295,7 +3289,7 @@ static int slim_rx_mux_put(struct snd_kcontrol *kcontrol,
 {
 	struct snd_soc_dapm_widget_list *wlist = dapm_kcontrol_get_wlist(kcontrol);
 	struct snd_soc_dapm_widget *widget = wlist->widgets[0];
-	struct snd_soc_codec *codec = widget->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(widget->dapm);
 	struct ak4961_priv *ak4961_p = snd_soc_codec_get_drvdata(codec);
 	struct ak49xx *core = dev_get_drvdata(codec->dev->parent);
 	struct soc_enum *e = (struct soc_enum *)kcontrol->private_value;
@@ -3308,7 +3302,6 @@ static int slim_rx_mux_put(struct snd_kcontrol *kcontrol,
 
 	ak4961_p->rx_port_value = ucontrol->value.enumerated.item[0];
 
-	mutex_lock(&codec->mutex);
 	//for slim_spi 2014-11-17 星期一 14:40:46
 	if (ak4961_p->intf_type != AK49XX_INTERFACE_TYPE_SLIMBUS&&
 			ak4961_p->intf_type != AK49XX_INTERFACE_TYPE_SLIMBUS_SPI) {
@@ -3362,11 +3355,9 @@ static int slim_rx_mux_put(struct snd_kcontrol *kcontrol,
 		goto err;
 	}
 rtn:
-	mutex_unlock(&codec->mutex);
 	snd_soc_dapm_mux_update_power(widget->dapm, kcontrol, ak4961_p->rx_port_value, e, update);
 	return 0;
 err:
-	mutex_unlock(&codec->mutex);
 	return -EINVAL;
 }
 
@@ -3461,7 +3452,7 @@ static int ak4961_codec_enable_slimrx(struct snd_soc_dapm_widget *w,
 	struct snd_kcontrol *kcontrol, int event)
 {
 	struct ak49xx *core;
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 	struct ak4961_priv *ak4961_p = snd_soc_codec_get_drvdata(codec);
 	int ret = 0;
 	struct ak49xx_codec_dai_data *dai;
@@ -3470,7 +3461,7 @@ static int ak4961_codec_enable_slimrx(struct snd_soc_dapm_widget *w,
 
 	pr_debug("%s: event called! codec name %s num_dai %d\n"
 		"stream name %s event %d\n",
-		__func__, w->codec->component.name, w->codec->component.num_dai, w->sname, event);
+		__func__, codec->component.name, codec->component.num_dai, w->sname, event);
 
 	/* Execute the callback only if interface type is slimbus */
 	//for slim_spi 2014-11-17 星期一 14:42:08
@@ -3509,7 +3500,7 @@ static int ak4961_codec_enable_slimtx(struct snd_soc_dapm_widget *w,
 	struct snd_kcontrol *kcontrol, int event)
 {
 	struct ak49xx *core;
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 	struct ak4961_priv *ak4961_p = snd_soc_codec_get_drvdata(codec);
 	u32  ret = 0;
 	struct ak49xx_codec_dai_data *dai;
@@ -3517,7 +3508,7 @@ static int ak4961_codec_enable_slimtx(struct snd_soc_dapm_widget *w,
 	core = dev_get_drvdata(codec->dev->parent);
 
 	pr_debug("%s: event called! codec name %s num_dai %d stream name %s\n",
-		__func__, w->codec->component.name, w->codec->component.num_dai, w->sname);
+		__func__, codec->component.name, codec->component.num_dai, w->sname);
 
 	/* Execute the callback only if interface type is slimbus */
 	//for slim_spi 2014-11-17 星期一 14:42:52
@@ -3617,7 +3608,7 @@ static const struct snd_kcontrol_new mic2R_input_select_kctrl =
 static int ak4961_codec_enable_dac(struct snd_soc_dapm_widget *w,
 		struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 	u8 dac_setting;
 	unsigned int dac;
 	int ret;
@@ -3658,7 +3649,7 @@ static int ak4961_codec_enable_dac(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_enable_hp(struct snd_soc_dapm_widget *w,
 		struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 
 	pr_debug("%s %d\n", __func__, event);
 	switch (event) {
@@ -3679,7 +3670,7 @@ static int ak4961_codec_enable_hp(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_enable_lout1l(struct snd_soc_dapm_widget *w,
 		struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 
 	pr_debug("%s %d\n", __func__, event);
 	switch (event) {
@@ -3697,7 +3688,7 @@ static int ak4961_codec_enable_lout1l(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_enable_lout1r(struct snd_soc_dapm_widget *w,
 		struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 
 	pr_debug("%s %d\n", __func__, event);
 	switch (event) {
@@ -3715,7 +3706,7 @@ static int ak4961_codec_enable_lout1r(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_enable_lout2l(struct snd_soc_dapm_widget *w,
 		struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 
 	pr_debug("%s %d\n", __func__, event);
 	switch (event) {
@@ -3734,7 +3725,7 @@ static int ak4961_codec_enable_lout2l(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_enable_lout2ld(struct snd_soc_dapm_widget *w,
 		struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 
 	pr_debug("%s %d\n", __func__, event);
 	switch (event) {
@@ -3753,7 +3744,7 @@ static int ak4961_codec_enable_lout2ld(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_enable_lout2ldp(struct snd_soc_dapm_widget *w,
 		struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 
 	pr_debug("%s %d\n", __func__, event);
 	switch (event) {
@@ -3772,7 +3763,7 @@ static int ak4961_codec_enable_lout2ldp(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_enable_lout2ldn(struct snd_soc_dapm_widget *w,
 		struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 
 	pr_debug("%s %d\n", __func__, event);
 	switch (event) {
@@ -3791,7 +3782,7 @@ static int ak4961_codec_enable_lout2ldn(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_enable_lout2r(struct snd_soc_dapm_widget *w,
 		struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 
 	pr_debug("%s %d\n", __func__, event);
 	switch (event) {
@@ -3810,7 +3801,7 @@ static int ak4961_codec_enable_lout2r(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_enable_lout2rd(struct snd_soc_dapm_widget *w,
 		struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 
 	pr_debug("%s %d\n", __func__, event);
 	switch (event) {
@@ -3829,7 +3820,7 @@ static int ak4961_codec_enable_lout2rd(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_enable_lout2rdp(struct snd_soc_dapm_widget *w,
 		struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 
 	pr_debug("%s %d\n", __func__, event);
 	switch (event) {
@@ -3848,7 +3839,7 @@ static int ak4961_codec_enable_lout2rdp(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_enable_lout2rdn(struct snd_soc_dapm_widget *w,
 		struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 
 	pr_debug("%s %d\n", __func__, event);
 	switch (event) {
@@ -3867,7 +3858,7 @@ static int ak4961_codec_enable_lout2rdn(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_enable_rcv(struct snd_soc_dapm_widget *w,
 		struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 
 	pr_debug("%s %d\n", __func__, event);
 	switch (event) {
@@ -3888,7 +3879,7 @@ static int ak4961_codec_enable_rcv(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_enable_micbias(struct snd_soc_dapm_widget *w,
 	struct snd_kcontrol *kcontrol, int event)
 {
-//	struct snd_soc_codec *codec = w->codec;
+//	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 
 	pr_debug("%s %d\n", __func__, event);
 	switch (event) {
@@ -3902,7 +3893,7 @@ static int ak4961_codec_enable_micbias(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_enable_pmsw(struct snd_soc_dapm_widget *w,
 		struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 	int reg_srcab,reg_srccd;
 
 // ZTE_chenjun:for third-party call
@@ -3931,7 +3922,7 @@ static int ak4961_codec_enable_pmsw(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_enable_charge_pump_1(struct snd_soc_dapm_widget *w,
 		struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 
 	pr_debug("%s %d\n", __func__, event);
 	switch (event) {
@@ -4058,7 +4049,7 @@ static const struct snd_kcontrol_new smart_pa_init_switch_kctrl =
 static int ak4961_codec_enable_dmic(struct snd_soc_dapm_widget *w,
 		struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 	u8 dmic_ctl_reg, dmic_setting;
 	unsigned int dmic;
 	int ret;
@@ -4100,7 +4091,7 @@ static int ak4961_codec_enable_dmic(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_pll_setup(struct snd_soc_dapm_widget *w,
 			 struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 
 	switch (event) {
 	case SND_SOC_DAPM_POST_PMU:
@@ -4128,7 +4119,7 @@ static int ak4961_codec_pll_setup(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_srca_setup(struct snd_soc_dapm_widget *w,
 			 struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 	int val;
 
 	switch (event) {
@@ -4152,7 +4143,7 @@ static int ak4961_codec_srca_setup(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_srcb_setup(struct snd_soc_dapm_widget *w,
 			 struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 	int val;
 
 	switch (event) {
@@ -4176,7 +4167,7 @@ static int ak4961_codec_srcb_setup(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_srcc_setup(struct snd_soc_dapm_widget *w,
 			 struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 	int val;
 
 	switch (event) {
@@ -4200,7 +4191,7 @@ static int ak4961_codec_srcc_setup(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_srcd_setup(struct snd_soc_dapm_widget *w,
 			 struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 	int val;
 
 	switch (event) {
@@ -4224,7 +4215,7 @@ static int ak4961_codec_srcd_setup(struct snd_soc_dapm_widget *w,
 static int ak4961_codec_vad_setup(struct snd_soc_dapm_widget *w,
 			 struct snd_kcontrol *kcontrol, int event)
 {
-	struct snd_soc_codec *codec = w->codec;
+	struct snd_soc_codec *codec = snd_soc_dapm_to_codec(w->dapm);
 
 	switch (event) {
 	case SND_SOC_DAPM_PRE_PMU:
@@ -6709,25 +6700,31 @@ static int ak4961_device_down(struct ak49xx *ak49xx)
 	return 0;
 }
 
+static int ak4961_volatile(struct snd_soc_codec *codec, unsigned int reg);
+static int ak4961_readable(struct snd_soc_codec *codec, unsigned int reg);
 static int ak4961_post_reset_cb(struct ak49xx *ak49xx)
 {
 	int ret = 0;
 	struct snd_soc_codec *codec;
 	struct ak4961_priv *ak4961;
+	u8 *cache = codec->reg_cache;
+	unsigned int i;
 
 	codec = (struct snd_soc_codec *)(ak49xx->ssr_priv);
 	ak4961 = snd_soc_codec_get_drvdata(codec);
 
 	snd_soc_card_change_online_state(codec->component.card, 1);
 
-	mutex_lock(&codec->mutex);
-
 	ak4961_update_reg_defaults(codec);
 	ak4961_codec_init_reg(codec);
 
-	codec->cache_sync = true;
-	snd_soc_cache_sync(codec);
-	codec->cache_sync = false;
+	if (cache) {
+		for (i = 0; i < codec->driver->reg_cache_size; i++) {
+			if (ak4961_volatile(codec, i) || !ak4961_readable(codec, i))
+				continue;
+			snd_soc_write(codec, i, cache[i]);
+		}
+	}
 
 	ret = ak4961_handle_pdata(ak4961);
 	if (IS_ERR_VALUE(ret))
@@ -6737,7 +6734,6 @@ static int ak4961_post_reset_cb(struct ak49xx *ak49xx)
 	
 	ak4961->machine_codec_event_cb(codec, AK49XX_CODEC_EVENT_CODEC_UP);
 
-	mutex_unlock(&codec->mutex);
 	return ret;
 }
 
@@ -6886,7 +6882,7 @@ static int ak4961_codec_probe(struct snd_soc_codec *codec)
 	struct ak49xx *control;
 	struct ak4961_priv *ak4961;
 	struct ak49xx *ak49xx;
-	struct snd_soc_dapm_context *dapm = &codec->dapm;
+	struct snd_soc_dapm_context *dapm = snd_soc_codec_get_dapm(codec);
 	int ret = 0;
 	int i;
 	void *ptr = NULL;
@@ -7043,7 +7039,7 @@ static int ak4961_codec_probe(struct snd_soc_codec *codec)
 	struct ak49xx *control;
 	struct ak4961_priv *ak4961;
 	struct ak49xx *ak49xx;
-	struct snd_soc_dapm_context *dapm = &codec->dapm;
+	struct snd_soc_dapm_context *dapm = snd_soc_codec_get_dapm(codec);
 	int ret = 0;
 	int i;
 	void *ptr = NULL;
@@ -7271,8 +7267,8 @@ static int ak4961_volatile(struct snd_soc_codec *ssc, unsigned int reg)
 static int ak4961_write(struct snd_soc_codec *codec, unsigned int reg,
 	unsigned int value)
 {
-	int ret;
 	struct ak49xx *control = dev_get_drvdata(codec->dev->parent);
+	u8 *cache = codec->reg_cache;
 
 	if (reg == SND_SOC_NOPM)
 		return 0;
@@ -7280,10 +7276,10 @@ static int ak4961_write(struct snd_soc_codec *codec, unsigned int reg,
 	BUG_ON(reg > AK4961_MAX_REGISTER);
 
 	if (!ak4961_volatile(codec, reg)) {
-		ret = snd_soc_cache_write(codec, reg, value);
-		if (ret != 0)
-			dev_err(codec->dev, "Cache write to %x failed: %d\n",
-				reg, ret);
+		if (cache && reg < codec->driver->reg_cache_size)
+			cache[reg] = value;
+		else
+			dev_err(codec->dev, "Cache write to %x failed\n", reg);
 	}
 
 	return ak49xx_reg_write(&control->core_res, reg, value);
@@ -7293,8 +7289,8 @@ static unsigned int ak4961_read(struct snd_soc_codec *codec,
 				unsigned int reg)
 {
 	unsigned int val;
-	int ret;
 	struct ak49xx *control = dev_get_drvdata(codec->dev->parent);
+	u8 *cache = codec->reg_cache;
 
 	if (reg == SND_SOC_NOPM)
 		return 0;
@@ -7303,12 +7299,10 @@ static unsigned int ak4961_read(struct snd_soc_codec *codec,
 
 	if (!ak4961_volatile(codec, reg) && ak4961_readable(codec, reg) &&
 		reg < codec->driver->reg_cache_size) {
-		ret = snd_soc_cache_read(codec, reg, &val);
-		if (ret >= 0) {
-			return val;
-		} else
-			dev_err(codec->dev, "Cache read from %x failed: %d\n",
-				reg, ret);
+		if (cache)
+			return cache[reg];
+		else
+			dev_err(codec->dev, "Cache read from %x failed\n", reg);
 	}
 
 	val = ak49xx_reg_read(&control->core_res, reg);
@@ -7326,24 +7320,23 @@ static int ak4961_set_bias_level(struct snd_soc_codec *codec,
 		break;
 
 	case SND_SOC_BIAS_PREPARE:
-		if (codec->dapm.bias_level == SND_SOC_BIAS_STANDBY) {
+		if (snd_soc_codec_get_bias_level(codec) == SND_SOC_BIAS_STANDBY) {
 		}
-		if (codec->dapm.bias_level == SND_SOC_BIAS_ON) {
+		if (snd_soc_codec_get_bias_level(codec) == SND_SOC_BIAS_ON) {
 		}
 		break;
 
 	case SND_SOC_BIAS_STANDBY:
-		if (codec->dapm.bias_level == SND_SOC_BIAS_OFF) {
+		if (snd_soc_codec_get_bias_level(codec) == SND_SOC_BIAS_OFF) {
 		}
 
-		if (codec->dapm.bias_level >= SND_SOC_BIAS_PREPARE) {
+		if (snd_soc_codec_get_bias_level(codec) >= SND_SOC_BIAS_PREPARE) {
 		}
 		break;
 
 	case SND_SOC_BIAS_OFF:
 		break;
 	}
-	codec->dapm.bias_level = level;
 	return 0;
 }
 
@@ -7380,9 +7373,6 @@ static struct snd_soc_codec_driver soc_codec_dev_ak4961 = {
 
 	.read = ak4961_read,
 	.write = ak4961_write,
-
-	.readable_register = ak4961_readable,
-	.volatile_register = ak4961_volatile,
 
 	.reg_cache_size = AK4961_CACHE_SIZE,
 	.reg_cache_default = ak4961_reg_defaults,
