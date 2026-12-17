@@ -14,6 +14,7 @@
 #include <linux/of_gpio.h>
 #include <linux/delay.h>
 #include <linux/crc32.h>
+#include "cam_soc_api.h"
 #include "msm_sd.h"
 #include "msm_cci.h"
 #include "zte_eeprom.h"
@@ -1566,6 +1567,8 @@ static int zte_eeprom_platform_probe(struct platform_device *pdev)
 	int rc = 0;
 	int j = 0;
 	uint32_t temp;
+	size_t num_clk = 0;
+	struct clk **clk_ptr = NULL;
 	struct msm_camera_cci_client *cci_client = NULL;
 	struct msm_eeprom_ctrl_t *e_ctrl = NULL;
 	struct msm_eeprom_board_info *eb_info = NULL;
@@ -1633,15 +1636,17 @@ static int zte_eeprom_platform_probe(struct platform_device *pdev)
 	eb_info->i2c_slaveaddr = temp;
 
 	power_info->dev = &pdev->dev;
+
 	/*Get clocks information*/
 	rc = msm_camera_get_clk_info(e_ctrl->pdev,
 				&power_info->clk_info,
-				&power_info->clk_ptr,
-				&power_info->clk_info_size);
+				&clk_ptr,
+				&num_clk);
 	if (rc < 0) {
 		pr_err("failed: msm_camera_get_clk_info rc %d", rc);
 		goto board_free;
 	}
+	power_info->clk_info_size = num_clk;
 	CDBG("qcom,slave-addr = 0x%X\n", eb_info->i2c_slaveaddr);
 	cci_client = e_ctrl->i2c_client.cci_client;
 	cci_client->cci_subdev = msm_cci_get_subdev();
@@ -1728,6 +1733,7 @@ static int zte_eeprom_platform_remove(struct platform_device *pdev)
 {
 	struct v4l2_subdev *sd = platform_get_drvdata(pdev);
 	struct msm_eeprom_ctrl_t  *e_ctrl;
+	struct clk **clk_ptr = NULL;
 
 	if (!sd) {
 		pr_err("%s: Subdevice is NULL\n", __func__);
@@ -1746,7 +1752,7 @@ static int zte_eeprom_platform_remove(struct platform_device *pdev)
 	}
 	msm_camera_put_clk_info(e_ctrl->pdev,
 				&e_ctrl->eboard_info->power_info.clk_info,
-				&e_ctrl->eboard_info->power_info.clk_ptr,
+				&clk_ptr,
 				e_ctrl->eboard_info->power_info.clk_info_size);
 
 	kfree(e_ctrl->i2c_client.cci_client);
