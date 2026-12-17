@@ -262,6 +262,7 @@ static void pwrkey_release(struct work_struct *work)
 	cancel_delayed_work_sync(&pon->check_pwrkey_work);
 }
 
+static int qpnp_pon_read_byte(struct qpnp_pon *pon, u16 addr, u8 *val);
 static void check_pwrkey(struct work_struct *work)
 {
 	u8 pon_rt_sts = 0;
@@ -270,8 +271,7 @@ static void check_pwrkey(struct work_struct *work)
 	struct qpnp_pon *pon = container_of(dwork,
 				struct qpnp_pon, check_pwrkey_work);
 
-	rc = spmi_ext_register_readl(pon->spmi->ctrl, pon->spmi->sid,
-			QPNP_PON_RT_STS(pon), &pon_rt_sts, 1);
+	rc = qpnp_pon_read_byte(pon, QPNP_PON_RT_STS(pon), &pon_rt_sts);
 	if (rc) {
 		pr_err("%s, Unable to read PON RT status\n",__func__);
 		del_timer(&pon->timer);
@@ -367,15 +367,16 @@ static int
 qpnp_pon_read_byte(struct qpnp_pon *pon, u16 addr, u8 *val)
 {
 	int rc;
+	unsigned int reg_val;
 
-	rc = spmi_ext_register_readl(pon->spmi->ctrl, pon->spmi->sid,
-							addr, val, 1);
+	rc = regmap_read(pon->regmap, addr, &reg_val);
 	if (rc) {
-		dev_err(&pon->spmi->dev,
+		dev_err(&pon->pdev->dev,
 			"Unable to read from addr=%hx, rc(%d)\n",
 			addr, rc);
 		return rc;
 	}
+	*val = (u8)reg_val;
 
 	return rc;
 }
@@ -966,8 +967,7 @@ static irqreturn_t qpnp_kpdpwr_irq(int irq, void *_pon)
 		dev_err(&pon->pdev->dev, "Unable to send input event\n");
 
 	//zte jiangfeng add
-	rc = spmi_ext_register_readl(pon->spmi->ctrl, pon->spmi->sid,
-				QPNP_PON_RT_STS(pon), &pon_rt_sts, 1);
+	rc = qpnp_pon_read_byte(pon, QPNP_PON_RT_STS(pon), &pon_rt_sts);
 	if(pon_rt_sts & QPNP_PON_KPDPWR_N_SET)
 	{
 		//if(socinfo_get_ftm_flag() == 1){
@@ -2112,8 +2112,8 @@ static int read_gen2_pon_off_reason(struct qpnp_pon *pon, u16 *reason,
 int qpnp_s2_reset_en(void)
 {
 	int rc;
-	u8 s2_en = 0;
-	rc = spmi_ext_register_readl(sys_reset_dev->spmi->ctrl, sys_reset_dev->spmi->sid, 0x843, &s2_en,1);
+	unsigned int s2_en = 0;
+	rc = regmap_read(sys_reset_dev->regmap, 0x843, &s2_en);
 	if (rc) {
 		pr_info("qpnp_s2_reset_en read failed\n");
 		return rc;
@@ -2122,7 +2122,7 @@ int qpnp_s2_reset_en(void)
 	if(s2_en!=0x80)
 	{
 	   s2_en=0x80;
-	   rc = spmi_ext_register_writel(sys_reset_dev->spmi->ctrl, sys_reset_dev->spmi->sid, 0x843, &s2_en,1);
+	   rc = regmap_write(sys_reset_dev->regmap, 0x843, s2_en);
        if (rc) {
 		pr_info("qpnp_s2_reset_en write failed\n");
 		return rc;
@@ -2413,10 +2413,10 @@ static int qpnp_pon_probe(struct platform_device *pdev)
 #if 1	
 	rc = qpnp_pon_read_byte(pon, QPNP_PON_S3_SRC(pon), &s3_src_reg);
 	if (rc) {
-		dev_err(&spmi->dev, "Unable to program s3 source rc: %d\n", rc);
+		dev_err(&pdev->dev, "Unable to program s3 source rc: %d\n", rc);
 		return rc;
 	}
-	dev_info(&spmi->dev, "s3_src_reg: %d\n", s3_src_reg);
+	dev_info(&pdev->dev, "s3_src_reg: %d\n", s3_src_reg);
 //	if (s3_src_reg != 2)
 //		smb_set_shipmode();
 #endif
