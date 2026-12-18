@@ -847,12 +847,9 @@ static long msm_isp_ioctl_unlocked(struct v4l2_subdev *sd,
 	ISP_DBG("%s: cmd: %d\n", __func__, _IOC_TYPE(cmd));
 
 #ifdef CONFIG_BOARD_AILSA_II
-	/* Correct the VIDIOC_MSM_ISP_AHB_CLK_CFG command for 3.18 devices
-	 * We're not yet sure if this stems from an issue in the camera
-	 * blobs, or the caf updates to the kernel.
-	 */
-	if(cmd == -1072933156)
-		cmd = -1072933159;
+	/* Correct the VIDIOC_MSM_ISP_AHB_CLK_CFG command for 3.18 camera blobs */
+	if (cmd == (unsigned int)-1072933156)
+		cmd = VIDIOC_MSM_ISP_AHB_CLK_CFG;
 #endif
 
 	switch (cmd) {
