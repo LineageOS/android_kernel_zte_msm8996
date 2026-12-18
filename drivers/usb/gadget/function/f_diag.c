@@ -19,6 +19,7 @@
 #include <linux/kernel.h>
 #include <linux/kref.h>
 #include <linux/of_address.h>
+#include <linux/io.h>
 #include <linux/platform_device.h>
 #include <linux/ratelimit.h>
 
@@ -1108,6 +1109,22 @@ static void __exit diag_exit(void)
 	}
 
 }
+
+/* Use Qualcomm's usb vid and pid if enters download due to panic. */
+void use_qualcomm_usb_product_id(void)
+{
+	if (!diag_dload) {
+		pr_debug("%s: unable to update product id\n", __func__);
+		return;
+	}
+
+	/*
+	 * 0x55 -> 01010101, used for verification in memory
+	 * which could be changed by modem
+	 */
+	diag_dload->dload_info_free[0] = 0x55;
+}
+EXPORT_SYMBOL_GPL(use_qualcomm_usb_product_id);
 
 module_init(diag_init);
 module_exit(diag_exit);

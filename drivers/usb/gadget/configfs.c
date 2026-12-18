@@ -10,6 +10,61 @@
 #include "u_os_desc.h"
 #include "debug.h"
 
+struct usb_parameters {
+	int noZtePrefix;
+	int forceSwitch;
+	int noSerialno;
+};
+
+static struct usb_parameters zte_usb_parameters;
+
+struct pid_no_oem_prefix {
+	u16 pid;
+	u16 pid_no_prefix;
+};
+
+static const struct pid_no_oem_prefix pid_no_zte_prefix[] = {
+	{0x0504, 0x0360},
+	{0x0501, 0x0359},
+	{0x0500, 0x0213},
+	{0x0496, 0x0502},
+	{0x0421, 0x0279},
+	{0x0420, 0x0278},
+	{0x0419, 0x0217},
+	{0x0418, 0x0216},
+	{0x1350, 0x0212},
+	{0x1351, 0x0211},
+	{0x1352, 0x0285},
+	{0x1353, 0x0226},
+	{0x1354, 0x0214},
+	{0x1355, 0x0215},
+	{0x1365, 0x0274},
+	{0x1373, 0x0503},
+	{0x0306, 0x0321},
+	{0x0307, 0x0322},
+	{0x0308, 0x0422},
+	{0x0310, 0x0323},
+	{0x0311, 0x0324},
+	{0x0519, 0x0524},
+	{0x0522, 0x0523},
+	{0x0319, 0x0320},
+};
+
+static u16 zte_usb_product_id(u16 pid)
+{
+	int i;
+
+	if (!READ_ONCE(zte_usb_parameters.noZtePrefix))
+		return pid;
+
+	for (i = 0; i < ARRAY_SIZE(pid_no_zte_prefix); i++) {
+		if (pid_no_zte_prefix[i].pid == pid)
+			return pid_no_zte_prefix[i].pid_no_prefix;
+	}
+
+	return pid;
+}
+
 #ifdef CONFIG_USB_CONFIGFS_UEVENT
 #include <linux/platform_device.h>
 #include <linux/kdev_t.h>
@@ -86,6 +141,7 @@ struct gadget_info {
 	const char *udc_name;
 	struct usb_composite_driver composite;
 	struct usb_composite_dev cdev;
+	u16 id_product;
 	bool use_os_desc;
 	bool unbinding;
 	char b_vendor_code;
@@ -223,7 +279,29 @@ GI_DEVICE_DESC_SIMPLE_RW(bDeviceSubClass, u8);
 GI_DEVICE_DESC_SIMPLE_RW(bDeviceProtocol, u8);
 GI_DEVICE_DESC_SIMPLE_RW(bMaxPacketSize0, u8);
 GI_DEVICE_DESC_SIMPLE_RW(idVendor, u16);
-GI_DEVICE_DESC_SIMPLE_RW(idProduct, u16);
+
+static ssize_t gadget_dev_desc_idProduct_show(struct config_item *item,
+			char *page)
+{
+	return sprintf(page, "0x%04x\n", to_gadget_info(item)->id_product);
+}
+
+static ssize_t gadget_dev_desc_idProduct_store(struct config_item *item,
+		const char *page, size_t len)
+{
+	struct gadget_info *gi = to_gadget_info(item);
+	u16 id_product;
+	int ret;
+
+	ret = kstrtou16(page, 0, &id_product);
+	if (ret)
+		return ret;
+
+	gi->id_product = id_product;
+	gi->cdev.desc.idProduct = cpu_to_le16(zte_usb_product_id(id_product));
+	return len;
+}
+
 GI_DEVICE_DESC_SIMPLE_R_u16(bcdDevice);
 
 static ssize_t is_valid_bcd(u16 bcd_val)
@@ -317,15 +395,20 @@ static ssize_t gadget_dev_desc_UDC_store(struct config_item *item,
 		ret = unregister_gadget(gi);
 		if (ret)
 			goto err;
+		gi->cdev.desc.idProduct = cpu_to_le16(gi->id_product);
 		kfree(name);
 	} else {
 		if (gi->udc_name) {
 			ret = -EBUSY;
 			goto err;
 		}
+		gi->cdev.desc.idProduct =
+			cpu_to_le16(zte_usb_product_id(gi->id_product));
 		ret = usb_udc_attach_driver(name, &gi->composite.gadget_driver);
-		if (ret)
+		if (ret) {
+			gi->cdev.desc.idProduct = cpu_to_le16(gi->id_product);
 			goto err;
+		}
 		gi->udc_name = name;
 	}
 	mutex_unlock(&gi->lock);
@@ -1726,8 +1809,36 @@ out:
 
 static DEVICE_ATTR(state, S_IRUGO, state_show, NULL);
 
+#define OEM_USB_CONFIG_ATTR(_field) 					\
+static ssize_t _field##_show(struct device *dev, 			\
+		struct device_attribute *attr, char *buf) 		\
+{ 								\
+	return scnprintf(buf, PAGE_SIZE, "%d\n", 			\
+		READ_ONCE(zte_usb_parameters._field)); 		\
+} 								\
+static ssize_t _field##_store(struct device *dev, 			\
+		struct device_attribute *attr, const char *buf, 	\
+		size_t count) 						\
+{ 								\
+	int value; 							\
+	int ret = kstrtoint(buf, 0, &value); 				\
+	if (ret) 							\
+		return ret; 						\
+	WRITE_ONCE(zte_usb_parameters._field, value); 		\
+	return count; 							\
+} 								\
+static DEVICE_ATTR(_field, S_IRUGO | S_IWUSR, 			\
+		_field##_show, _field##_store)
+
+OEM_USB_CONFIG_ATTR(noZtePrefix);
+OEM_USB_CONFIG_ATTR(forceSwitch);
+OEM_USB_CONFIG_ATTR(noSerialno);
+
 static struct device_attribute *android_usb_attributes[] = {
 	&dev_attr_state,
+	&dev_attr_noZtePrefix,
+	&dev_attr_forceSwitch,
+	&dev_attr_noSerialno,
 	NULL
 };
 
