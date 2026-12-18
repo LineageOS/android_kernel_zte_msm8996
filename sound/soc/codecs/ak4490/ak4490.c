@@ -527,7 +527,7 @@ static const struct snd_kcontrol_new ak4490_snd_controls[] = {
 
 /* ak4490 dapm widgets */
 static const struct snd_soc_dapm_widget ak4490_dapm_widgets[] = {
-	SND_SOC_DAPM_DAC("AK4490 DAC", "NULL", AK4490_00_CONTROL1, 0, 0),
+	SND_SOC_DAPM_DAC("AK4490 DAC", "Playback", AK4490_00_CONTROL1, 0, 0),
 	SND_SOC_DAPM_AIF_IN("AK4490 SDTI", "Playback", 0, SND_SOC_NOPM, 0, 0),
 	SND_SOC_DAPM_OUTPUT("AK4490 AOUT"),
 	SND_SOC_DAPM_SUPPLY("AK4490_RX_BIAS", SND_SOC_NOPM, 0, 0, NULL, 0),
@@ -535,9 +535,9 @@ static const struct snd_soc_dapm_widget ak4490_dapm_widgets[] = {
 
 static const struct snd_soc_dapm_route ak4490_intercon[] = 
 {
-	{"AK4490 DAC", "NULL", "AK4490 SDTI"},
-	{"AK4490 AOUT", "NULL", "AK4490 DAC"},
-	{"AK4490 SDTI", "NULL", "AK4490_RX_BIAS"},
+	{"AK4490 DAC", NULL, "AK4490 SDTI"},
+	{"AK4490 AOUT", NULL, "AK4490 DAC"},
+	{"AK4490 SDTI", NULL, "AK4490_RX_BIAS"},
 };
 
 static int ak4490_hw_params(struct snd_pcm_substream *substream,
