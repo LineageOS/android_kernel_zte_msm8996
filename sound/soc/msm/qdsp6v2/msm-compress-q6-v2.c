@@ -4617,8 +4617,8 @@ static int msm_compr_add_app_type_cfg_control(struct snd_soc_pcm_runtime *rtd)
 		}
 	};
 
-	if (!rtd) {
-		pr_err("%s NULL rtd\n", __func__);
+	if (!rtd || !rtd->compr) {
+		pr_err("%s NULL rtd or compr\n", __func__);
 		return 0;
 	}
 
@@ -4674,7 +4674,7 @@ static int msm_compr_add_channel_map_control(struct snd_soc_pcm_runtime *rtd)
 	const char *deviceNo       = "NN";
 	char *mixer_str = NULL;
 	struct msm_compr_pdata *pdata = NULL;
-	int ctl_len;
+	int ctl_len, device;
 	struct snd_kcontrol_new fe_channel_map_control[1] = {
 		{
 		.iface = SNDRV_CTL_ELEM_IFACE_MIXER,
@@ -4687,14 +4687,16 @@ static int msm_compr_add_channel_map_control(struct snd_soc_pcm_runtime *rtd)
 		}
 	};
 
-	if (!rtd) {
-		pr_err("%s: NULL rtd\n", __func__);
+	if (!rtd || !rtd->compr) {
+		pr_err("%s: NULL rtd or compr\n", __func__);
 		return -EINVAL;
 	}
 
+	device = rtd->pcm ? rtd->pcm->device : rtd->compr->device;
+
 	pr_debug("%s: added new compr FE with name %s, id %d, cpu dai %s, device no %d\n",
 		 __func__, rtd->dai_link->name, rtd->dai_link->be_id,
-		 rtd->dai_link->cpu_dai_name, rtd->pcm->device);
+		 rtd->dai_link->cpu_dai_name, device);
 
 	ctl_len = strlen(mixer_ctl_name) + strlen(deviceNo) + 1;
 	mixer_str = kzalloc(ctl_len, GFP_KERNEL);
@@ -4705,7 +4707,7 @@ static int msm_compr_add_channel_map_control(struct snd_soc_pcm_runtime *rtd)
 		return -ENOMEM;
 	}
 
-	snprintf(mixer_str, ctl_len, "%s%d", mixer_ctl_name, rtd->pcm->device);
+	snprintf(mixer_str, ctl_len, "%s%d", mixer_ctl_name, device);
 
 	fe_channel_map_control[0].name = mixer_str;
 	fe_channel_map_control[0].private_value = rtd->dai_link->be_id;
