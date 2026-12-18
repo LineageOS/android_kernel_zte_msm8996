@@ -832,12 +832,14 @@ static int32_t msm_flash_config(struct msm_flash_ctrl_t *flash_ctrl,
 
 	mutex_unlock(flash_ctrl->flash_mutex);
 
+#ifndef CONFIG_BOARD_AILSA_II
 	rc = msm_flash_prepare(flash_ctrl);
 	if (rc < 0) {
 		pr_err("%s:%d Enable/Disable Regulator failed ret = %d",
 			__func__, __LINE__, rc);
 		return rc;
 	}
+#endif
 
 	CDBG("Exit %s type %d\n", __func__, flash_data->cfg_type);
 
@@ -915,8 +917,12 @@ static long msm_flash_subdev_ioctl(struct v4l2_subdev *sd,
 			pr_err("fctrl->func_tbl NULL\n");
 			return -EINVAL;
 		} else {
+#ifdef CONFIG_BOARD_AILSA_II
+			return fctrl->func_tbl->camera_flash_release(fctrl);
+#else
 			fctrl->func_tbl->camera_flash_release(fctrl);
 			return msm_flash_prepare(fctrl);
+#endif
 		}
 	case VIDIOC_MSM_FLASH_QUERY_DATA:
 		return msm_flash_query_data(fctrl, argp);
