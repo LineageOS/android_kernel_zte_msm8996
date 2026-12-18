@@ -342,9 +342,21 @@ int ak49xx_irq_init(struct ak49xx_core_resource *ak49xx_res)
 {
 	int ret;
 	unsigned int i, virq;
+	struct irq_domain *domain;
+	struct device_node *pnode;
 
 	mutex_init(&ak49xx_res->irq_lock);
 	mutex_init(&ak49xx_res->nested_irq_lock);
+
+	pnode = of_irq_find_parent(ak49xx_res->dev->of_node);
+	if (unlikely(!pnode))
+		return -EINVAL;
+
+	domain = irq_find_host(pnode);
+	if (unlikely(!domain))
+		return -EINVAL;
+
+	ak49xx_res->domain = domain;
 
 	ak49xx_res->irq = ak49xx_irq_get_upstream_irq(ak49xx_res);
 	if (!ak49xx_res->irq) {
@@ -426,15 +438,15 @@ int ak49xx_request_irq(struct ak49xx_core_resource *ak49xx_res,
 
 	virq = phyirq_to_virq(ak49xx_res, irq);
 
-	pr_debug("%s: virq = %d\n", __func__, virq);
-	irq_set_noprobe(virq);
-
 	return request_threaded_irq(virq, NULL, handler, IRQF_TRIGGER_RISING,
 			name, data);
 }
 
 void ak49xx_irq_exit(struct ak49xx_core_resource *ak49xx_res)
 {
+	dev_dbg(ak49xx_res->dev, "%s: Cleaning up irq %d\n", __func__,
+		ak49xx_res->irq);
+
 	if (ak49xx_res->irq) {
 		disable_irq_wake(ak49xx_res->irq);
 		free_irq(ak49xx_res->irq, ak49xx_res);
@@ -478,17 +490,18 @@ static int ak49xx_map_irq(
 	return phyirq_to_virq(ak49xx_res, irq);
 }
 #else
-int __init ak49xx_irq_of_init(struct device_node *node,
-		struct device_node *parent)
+static struct ak49xx_irq_drv_data *
+ak49xx_irq_add_domain(struct device_node *node,
+			       struct device_node *parent)
 {
-	struct ak49xx_irq_drv_data *data;
+	struct ak49xx_irq_drv_data *data = NULL;
 
 	pr_debug("%s: node %s, node parent %s\n", __func__,
 		 node->name, node->parent->name);
 
 	data = kzalloc(sizeof(*data), GFP_KERNEL);
 	if (!data)
-		return -ENOMEM;
+		return NULL;
 
 	/*
 	 * ak49xx_intc interrupt controller supports N to N irq mapping with
@@ -500,28 +513,23 @@ int __init ak49xx_irq_of_init(struct device_node *node,
 					     &irq_domain_simple_ops, data);
 	if (!data->domain) {
 		kfree(data);
-		return -ENOMEM;
+		return NULL;
 	}
 
-	return 0;
+	return data;
 }
 
 static struct ak49xx_irq_drv_data *
 ak49xx_get_irq_drv_d(const struct ak49xx_core_resource *ak49xx_res)
 {
-	struct device_node *pnode;
 	struct irq_domain *domain;
 
-	pnode = of_irq_find_parent(ak49xx_res->dev->of_node);
-	/* Shouldn't happen */
-	if (unlikely(!pnode))
-		return NULL;
+	domain = ak49xx_res->domain;
 
-	domain = irq_find_host(pnode);
-	if (unlikely(!domain))
+	if (domain)
+		return domain->host_data;
+	else
 		return NULL;
-
-	return (struct ak49xx_irq_drv_data *)domain->host_data;
 }
 
 static int phyirq_to_virq(struct ak49xx_core_resource *ak49xx_res, int offset)
@@ -551,10 +559,6 @@ static unsigned int ak49xx_irq_get_upstream_irq(
 {
 	struct ak49xx_irq_drv_data *data;
 
-	/* Hold parent's of node */
-	if (!of_node_get(of_irq_find_parent(ak49xx_res->dev->of_node)))
-		return -EINVAL;
-
 	data = ak49xx_get_irq_drv_d(ak49xx_res);
 	if (!data) {
 		pr_err("%s: interrupt controller is not registerd\n", __func__);
@@ -568,8 +572,7 @@ static unsigned int ak49xx_irq_get_upstream_irq(
 static void ak49xx_irq_put_upstream_irq(
 		struct ak49xx_core_resource *ak49xx_res)
 {
-	/* Hold parent's of node */
-	of_node_put(of_irq_find_parent(ak49xx_res->dev->of_node));
+	ak49xx_res->domain = NULL;
 }
 
 static int ak49xx_map_irq(struct ak49xx_core_resource *ak49xx_res, int irq)
@@ -610,8 +613,8 @@ pinctrl_fail:
 static int ak49xx_irq_probe(struct platform_device *pdev)
 {
 	int irq;
-	struct irq_domain *domain;
 	struct ak49xx_irq_drv_data *data;
+	struct device_node *node = pdev->dev.of_node;
 	int ret = -EINVAL;
 
 	irq = platform_get_irq_byname(pdev, "cdc-int");
@@ -619,13 +622,17 @@ static int ak49xx_irq_probe(struct platform_device *pdev)
 		dev_err(&pdev->dev, "%s: Couldn't find cdc-int node(%d)\n", __func__, irq);
 		return -EINVAL;
 	} else {
+		irq = gpio_to_irq(irq);
+		if (irq < 0) {
+			dev_err(&pdev->dev, "Unable to configure irq\n");
+			return irq;
+		}
 		dev_dbg(&pdev->dev, "%s: virq = %d\n", __func__, irq);
-		domain = irq_find_host(pdev->dev.of_node);
-		if (unlikely(!domain)) {
-			pr_err("%s: domain is NULL", __func__);
+		data = ak49xx_irq_add_domain(node, node->parent);
+		if (!data) {
+			pr_err("%s: irq_add_domain failed\n", __func__);
 			return -EINVAL;
 		}
-		data = (struct ak49xx_irq_drv_data *)domain->host_data;
 		data->irq = irq;
 		ak49xx_irq_get_pinctrl_configs(&pdev->dev, data);
 		wmb();
@@ -639,7 +646,6 @@ static int ak49xx_irq_probe(struct platform_device *pdev)
 static int ak49xx_irq_probe(struct platform_device *pdev)
 {
 	int irq;
-	struct irq_domain *domain;
 	struct ak49xx_irq_drv_data *data;
 	struct device_node *node = pdev->dev.of_node;
 	int ret = -EINVAL;
@@ -656,13 +662,12 @@ static int ak49xx_irq_probe(struct platform_device *pdev)
 			dev_err(&pdev->dev, "Unable to configure irq\n");
 			return irq;
 		}
-		dev_err(&pdev->dev, "%s: virq = %d\n", __func__, irq);
-		domain = irq_find_host(pdev->dev.of_node);
-		if (unlikely(!domain)) {
-			pr_err("%s: domain is NULL", __func__);
+		dev_dbg(&pdev->dev, "%s: virq = %d\n", __func__, irq);
+		data = ak49xx_irq_add_domain(node, node->parent);
+		if (!data) {
+			pr_err("%s: irq_add_domain failed\n", __func__);
 			return -EINVAL;
 		}
-		data = (struct ak49xx_irq_drv_data *)domain->host_data;
 		data->irq = irq;
 #if 0
         data->es804_rst_gpio= of_get_named_gpio(pdev->dev.of_node,
@@ -736,6 +741,9 @@ static int ak49xx_irq_remove(struct platform_device *pdev)
 	data = (struct ak49xx_irq_drv_data *)domain->host_data;
 	data->irq = 0;
 	wmb();
+	irq_domain_remove(data->domain);
+	kfree(data);
+	domain->host_data = NULL;
 
 	return 0;
 }

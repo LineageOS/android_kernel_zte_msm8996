@@ -112,6 +112,7 @@ struct ak49xx_core_resource {
 	void *parent;
 
 	struct device *dev;
+	struct irq_domain *domain;
 };
 
 extern int ak49xx_core_res_init(
