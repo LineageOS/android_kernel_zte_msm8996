@@ -76,6 +76,7 @@ struct ak4490_priv {
 	bool akm_hifi_switch;
 	bool akm_hifi_switch_mute;
 	bool akm_pw_switch;
+	bool powered_on;
 	int hifi_pop_gpio;        // 0:connect, 1:cut
 };
 static struct ak4490_priv *g_ak4490_priv = NULL;
@@ -771,6 +772,11 @@ static unsigned int ak4490_i2c_read(struct snd_soc_codec *codec, unsigned int re
 {
 
 	unsigned int ret;
+
+	if (!g_ak4490_priv->powered_on) {
+		pr_err("%s: codec powered down\n", __func__);
+		return -EINVAL;
+	}
 	ret = i2c_smbus_read_byte_data(g_ak4490_priv->i2c_client, (u8)(reg & 0xFF));
 
 	if (ret < 0) {
@@ -783,7 +789,10 @@ static int ak4490_i2c_write(struct snd_soc_codec *codec, unsigned int reg,
 	unsigned int value)
 {
 
-
+	if (!g_ak4490_priv->powered_on) {
+		pr_err("%s: codec powered down\n", __func__);
+		return -EINVAL;
+	}
 	 pr_err("[LHS]%s, reg=%x , data=%x\n",__func__,reg,value);
 	ak4490_write_reg_cache(codec, reg, value);
 
@@ -1127,6 +1136,7 @@ static int ak4490_power_enable(bool val)
 						__func__, ret);
 				return ret;
 			}
+			ak4490->powered_on = true;
 		}
 	else
 		{
@@ -1137,6 +1147,7 @@ static int ak4490_power_enable(bool val)
 						__func__, ret);
 				return ret;
 			}
+			ak4490->powered_on = false;
 			msleep(10);
 			//AKM-sungang:2,TVDD/AVDD/DVDD power up
 			ret = gpio_direction_output(ak4490->ldoen_gpio, 0);                                        
@@ -1187,6 +1198,7 @@ static int ak4490_power_up(struct ak4490_priv *ak4490)
 				__func__, ret);
 		return ret;
 	}
+	ak4490->powered_on = true;
 	pr_err("[LHS]%s out!\n",__func__);
 
 	return 0;
@@ -1203,6 +1215,7 @@ static int ak4490_power_down(struct ak4490_priv *ak4490)
 				__func__, ret);
 		return ret;
 	}
+	ak4490->powered_on = false;
 	//AKM-sungang:2,TVDD/AVDD/DVDD power down
 	ret = gpio_direction_output(ak4490->ldoen_gpio, 0); 					
 	if (ret < 0) {
