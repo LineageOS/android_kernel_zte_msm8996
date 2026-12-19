@@ -670,6 +670,7 @@ static int gf_probe(struct platform_device *pdev)
 					   IRQF_TRIGGER_RISING | IRQF_ONESHOT,
 					   "gf", gf_dev);
 		if (!ret) {
+			gf_dev->irq_enabled = 1;
 			enable_irq_wake(gf_dev->irq);
 			gf_disable_irq(gf_dev);
 		}
