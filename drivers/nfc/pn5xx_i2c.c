@@ -104,6 +104,7 @@ struct pn5xx_dev	{
 	bool                nfc_ven_enabled; /* stores the VEN pin state powered by Nfc */
 	bool                spi_ven_enabled; /* stores the VEN pin state powered by Spi */
 	bool			irq_enabled;
+	bool			irq_wake_enabled;
 	spinlock_t		irq_enabled_lock;
 };
 
@@ -332,7 +333,10 @@ static long pn5xx_dev_ioctl(struct file *filp, unsigned int cmd, unsigned long a
 			gpio_set_value(pn5xx_dev->firm_gpio, 0);
 			gpio_set_value(pn5xx_dev->ven_gpio, 1);
 			msleep(20);
-			irq_set_irq_wake(pn5xx_dev->client->irq, 1);
+			if (!pn5xx_dev->irq_wake_enabled) {
+				irq_set_irq_wake(pn5xx_dev->client->irq, 1);
+				pn5xx_dev->irq_wake_enabled = true;
+			}
 #ifdef CONFIG_NFC_ENABLE_BB_CLK2
 			if (clk_run == false) {
 			   msleep(20);
@@ -351,7 +355,10 @@ static long pn5xx_dev_ioctl(struct file *filp, unsigned int cmd, unsigned long a
 			gpio_set_value(pn5xx_dev->ven_gpio, 0);
 
 			msleep(20);
-			irq_set_irq_wake(pn5xx_dev->client->irq, 0);
+			if (pn5xx_dev->irq_wake_enabled) {
+				irq_set_irq_wake(pn5xx_dev->client->irq, 0);
+				pn5xx_dev->irq_wake_enabled = false;
+			}
 #ifdef CONFIG_NFC_ENABLE_BB_CLK2
 			if (clk_run == true) {
 				msleep(20);
@@ -702,6 +709,10 @@ static int pn5xx_remove(struct i2c_client *client)
 		gpio_set_value(pn5xx_dev->swp2_pwr_gpio, 0);
 	}
 #endif
+	if (pn5xx_dev->irq_wake_enabled) {
+		irq_set_irq_wake(client->irq, 0);
+		pn5xx_dev->irq_wake_enabled = false;
+	}
 	pn5xx_disable_irq(pn5xx_dev);
 	free_irq(client->irq, pn5xx_dev);
 	misc_deregister(&pn5xx_dev->pn5xx_device);
