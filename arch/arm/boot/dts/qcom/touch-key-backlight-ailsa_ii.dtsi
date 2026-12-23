@@ -52,7 +52,7 @@
 			synaptics,reset-delay-ms = <100>;
 			synaptics,reset-on-state = <0>;
 			synaptics,reset-active-ms = <20>;
-			synaptics,cap-button-codes = <158 102 187>;
+			synaptics,cap-button-codes = <158 102 139>;
 			//synaptics,disable-gpios;
 			//synaptics,fw-name = "PR1702898-s3528t_00350002.img";
 			/* Underlying clocks used by secure touch */
