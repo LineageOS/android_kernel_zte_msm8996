@@ -84,21 +84,6 @@
 		};
 	};
 
-	gen-vkeys {
-		compatible = "zte,gen-vkeys";
-		label = "synaptics_dsx";
-		zte,disp-maxy_px = <2560>;
-		zte,disp-maxy_mm = <1210>;//0.1mm
-		zte,disp-maxx_mm = <680>;//0.1mm
-		zte,x1=<205>;
-		zte,x2=<345>;
-		zte,x3=<485>;
-		zte,lcd_offset=<25>;
-		zte,y_max_offset=<150>;
-		zte,dx=<100>;
-		zte,key-codes = <158 102 187>;
-	};
-
 	gpio_keys {
 		compatible = "gpio-keys";
 		input-name = "gpio-keys";

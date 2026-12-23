@@ -1758,6 +1758,9 @@ static void synaptics_rmi4_f1a_report(struct synaptics_rmi4_data *rmi4_data,
 				}
 			}
 			touch_count++;
+			input_report_key(rmi4_data->input_dev,
+					f1a->button_map[button],
+					status);
 			if (status != 0) {
 #ifdef TYPE_B_PROTOCOL
 				input_mt_slot(rmi4_data->input_dev, 0);
@@ -1800,6 +1803,9 @@ static void synaptics_rmi4_f1a_report(struct synaptics_rmi4_data *rmi4_data,
 			if (before_2d_status[button] == 1) {
 				before_2d_status[button] = 0;
 				touch_count++;
+				input_report_key(rmi4_data->input_dev,
+						f1a->button_map[button],
+						status);
 				if (status != 0) {
 #ifdef TYPE_B_PROTOCOL
 					input_mt_slot(rmi4_data->input_dev, 0);
@@ -1847,6 +1853,9 @@ static void synaptics_rmi4_f1a_report(struct synaptics_rmi4_data *rmi4_data,
 		}
 #else
 		touch_count++;
+		input_report_key(rmi4_data->input_dev,
+				f1a->button_map[button],
+				status);
 		if (status != 0) {
 #ifdef TYPE_B_PROTOCOL
 			input_mt_slot(rmi4_data->input_dev, 0);
