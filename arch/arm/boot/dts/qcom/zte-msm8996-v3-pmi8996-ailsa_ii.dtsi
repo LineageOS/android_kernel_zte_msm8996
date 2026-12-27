@@ -27,3 +27,17 @@
 		};
 	};
 };
+
+&soc {
+	qcom,msm-pcm-low-latency {
+		qcom,avs-version;
+	};
+
+	qcom,msm-ultra-low-latency {
+		qcom,avs-version;
+	};
+
+	qcom,msm-compress-dsp {
+		qcom,avs-version;
+	};
+};
