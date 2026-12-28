@@ -112,7 +112,8 @@ static char const *slim0_rx_sample_rate_text[] = {"KHZ_48", "KHZ_96",
 					"KHZ_192", "KHZ_44P1", "KHZ_8",
 					"KHZ_16", "KHZ_32"};
 static char const *slim5_rx_sample_rate_text[] = {"KHZ_48", "KHZ_96",
-						  "KHZ_192", "KHZ_44P1"};
+					"KHZ_192", "KHZ_44P1", "KHZ_8",
+					"KHZ_16", "KHZ_32"};
 static const char *const proxy_rx_ch_text[] = {"One", "Two", "Three", "Four",
 	"Five", "Six", "Seven", "Eight"};
 
@@ -1219,6 +1220,18 @@ static int mi2s_rx_sample_rate_get(struct snd_kcontrol *kcontrol,
 	int sample_rate_val = 0;
 
 	switch (mi2s_rx_sample_rate) {
+	case SAMPLING_RATE_32KHZ:
+		sample_rate_val = 6;
+		break;
+
+	case SAMPLING_RATE_16KHZ:
+		sample_rate_val = 5;
+		break;
+
+	case SAMPLING_RATE_8KHZ:
+		sample_rate_val = 4;
+		break;
+
 	case SAMPLING_RATE_44P1KHZ:
 		sample_rate_val = 3;
 		break;
@@ -1251,6 +1264,15 @@ static int mi2s_rx_sample_rate_put(struct snd_kcontrol *kcontrol,
 		 ucontrol->value.integer.value[0]);
 
 	switch (ucontrol->value.integer.value[0]) {
+	case 6:
+		mi2s_rx_sample_rate = SAMPLING_RATE_32KHZ;
+		break;
+	case 5:
+		mi2s_rx_sample_rate = SAMPLING_RATE_16KHZ;
+		break;
+	case 4:
+		mi2s_rx_sample_rate = SAMPLING_RATE_8KHZ;
+		break;
 	case 3:
 		mi2s_rx_sample_rate = SAMPLING_RATE_44P1KHZ;
 		break;
@@ -1362,6 +1384,14 @@ static int msm_quat_mi2s_rx_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
 					SNDRV_PCM_HW_PARAM_RATE);
 	struct snd_interval *channels = hw_param_interval(params,
 					SNDRV_PCM_HW_PARAM_CHANNELS);
+
+	if (slim0_rx_sample_rate > 0)
+		mi2s_rx_sample_rate = slim0_rx_sample_rate;
+	if (slim0_rx_bit_format == SNDRV_PCM_FORMAT_S24_LE ||
+	    slim0_rx_bit_format == SNDRV_PCM_FORMAT_S24_3LE)
+		mi2s_rx_bit_format = SNDRV_PCM_FORMAT_S24_LE;
+	else
+		mi2s_rx_bit_format = SNDRV_PCM_FORMAT_S16_LE;
 
 	param_set_mask(params, SNDRV_PCM_HW_PARAM_FORMAT,
 				mi2s_rx_bit_format);
@@ -1578,7 +1608,8 @@ static const struct soc_enum msm_snd_enum[] = {
 						 slim0_rx_sample_rate_text),
 	SOC_ENUM_SINGLE_EXT(8, proxy_rx_ch_text),
 	SOC_ENUM_SINGLE_EXT(3, hdmi_rx_sample_rate_text),
-	SOC_ENUM_SINGLE_EXT(4, slim5_rx_sample_rate_text),
+	SOC_ENUM_SINGLE_EXT(ARRAY_SIZE(slim5_rx_sample_rate_text),
+						 slim5_rx_sample_rate_text),
 	SOC_ENUM_SINGLE_EXT(ARRAY_SIZE(slim5_rx_bit_format_text),
 						 slim5_rx_bit_format_text),
 	SOC_ENUM_SINGLE_EXT(2, slim5_rx_ch_text),
