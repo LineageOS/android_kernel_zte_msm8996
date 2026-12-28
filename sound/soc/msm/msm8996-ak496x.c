@@ -35,7 +35,6 @@
 #include "qdsp6v2/msm-pcm-routing-v2.h"
 #include "../codecs/ak4961.h"
 #include "../codecs/ak4961-jde.h"
-#include "../codecs/wsa881x.h"
 
 #define DRV_NAME "msm8996-asoc-snd"
 
