@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c4cab4cb_fa284a27",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 26777
+      },
+      "writtenOn": "2026-12-29T07:31:38Z",
+      "side": 1,
+      "message": "Fixes higher bitrates on DVC",
+      "revId": "eb4d865a7249e9cfdb9a1ee2d45840a1221c179e",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
