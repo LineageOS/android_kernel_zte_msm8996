@@ -6687,6 +6687,14 @@ static void ak4961_init_slim_slave_cfg(struct snd_soc_codec *codec)
 	cfg->device_enum_addr_lsw = eaddr & 0xFFFFFFFF;
 	cfg->device_enum_addr_msw = eaddr >> 32;
 
+	if (ak49xx->slim_slave)
+		ak4961_slimbus_slave_port_cfg.slave_dev_intfdev_la =
+			ak49xx->slim_slave->laddr;
+	if (ak49xx->slim)
+		ak4961_slimbus_slave_port_cfg.slave_dev_pgd_la =
+			ak49xx->slim->laddr;
+	ak4961_slimbus_slave_port_cfg.slave_port_mapping[0] = AK4961_TX7;
+
 	pr_debug("%s: slimbus logical address 0x%llx\n", __func__, eaddr);
 }
 
@@ -6746,6 +6754,8 @@ void *ak4961_get_afe_config(struct snd_soc_codec *codec,
 	switch (config_type) {
 	case AFE_SLIMBUS_SLAVE_CONFIG:
 		return &priv->slimbus_slave_cfg;
+	case AFE_SLIMBUS_SLAVE_PORT_CONFIG:
+		return &ak4961_slimbus_slave_port_cfg;
 	default:
 		pr_err("%s: Unknown config_type 0x%x\n", __func__, config_type);
 		return NULL;

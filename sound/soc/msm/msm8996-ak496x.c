@@ -31,6 +31,7 @@
 #include <sound/q6core.h>
 #include <sound/pcm_params.h>
 #include <sound/info.h>
+#include <sound/hwdep.h>
 #include <device_event.h>
 #include "qdsp6v2/msm-pcm-routing-v2.h"
 #include "../codecs/ak4961.h"
@@ -1760,6 +1761,24 @@ static int msm8996_codec_event_cb(struct snd_soc_codec *codec,
 	}
 }
 
+#ifndef CONFIG_SND_SOC_WCD9XXX
+static int msm8996_ak4961_hwdep_open(struct snd_hwdep *hw, struct file *file)
+{
+	return 0;
+}
+
+static int msm8996_ak4961_hwdep_release(struct snd_hwdep *hw, struct file *file)
+{
+	return 0;
+}
+
+static int msm8996_ak4961_hwdep_ioctl(struct snd_hwdep *hw, struct file *file,
+				      unsigned int cmd, unsigned long arg)
+{
+	return 0;
+}
+#endif
+
 static int msm_audrx_init(struct snd_soc_pcm_runtime *rtd)
 {
 	int err;
@@ -1768,6 +1787,7 @@ static int msm_audrx_init(struct snd_soc_pcm_runtime *rtd)
 	struct snd_soc_dai *cpu_dai = rtd->cpu_dai;
 	struct snd_soc_dai *codec_dai = rtd->codec_dai;
 	struct snd_soc_card *card;
+	struct snd_hwdep *hwdep;
 
 	/* Codec SLIMBUS configuration
 	 * RX1, RX2, RX3, RX4, RX5, RX6, RX7, RX8, RX9, RX10, RX11, RX12, RX13
@@ -1806,9 +1826,6 @@ static int msm_audrx_init(struct snd_soc_pcm_runtime *rtd)
 	snd_soc_dapm_ignore_suspend(dapm, "Analog Mic6");
 	snd_soc_dapm_ignore_suspend(dapm, "Analog Mic7");
 	snd_soc_dapm_ignore_suspend(dapm, "Analog Mic8");
-	/* snd_soc_dapm_ignore_suspend(dapm, "MADINPUT"); */
-	/* snd_soc_dapm_ignore_suspend(dapm, "MAD_CPE_INPUT"); */
-	/* snd_soc_dapm_ignore_suspend(dapm, "EAR"); */
 	snd_soc_dapm_ignore_suspend(dapm, "LINEOUT1");
 	snd_soc_dapm_ignore_suspend(dapm, "LINEOUT2");
 	snd_soc_dapm_ignore_suspend(dapm, "LINEOUT3");
@@ -1876,6 +1893,20 @@ static int msm_audrx_init(struct snd_soc_pcm_runtime *rtd)
 		pr_err("failed to create new jack\n");
 		return err;
 	}
+
+#ifndef CONFIG_SND_SOC_WCD9XXX
+	/* Fake /dev/snd/hwC0D1000 for STHAL registration */
+	err = snd_hwdep_new(rtd->card->snd_card, "WCD9XXX", 1000, &hwdep);
+	if (err < 0) {
+		pr_err("%s: failed to create dummy hwdep node 1000, err %d\n",
+					__func__, err);
+	} else {
+		hwdep->ops.open = msm8996_ak4961_hwdep_open;
+		hwdep->ops.release = msm8996_ak4961_hwdep_release;
+		hwdep->ops.ioctl = msm8996_ak4961_hwdep_ioctl;
+		hwdep->ops.ioctl_compat = msm8996_ak4961_hwdep_ioctl;
+	}
+#endif
 
 	err = ak4961_hs_detect(codec, &mbhc_cfg);
 	if (err) {
@@ -1974,56 +2005,8 @@ end:
 	return ret;
 }
 
-static int msm_snd_cpe_hw_params(struct snd_pcm_substream *substream,
-				 struct snd_pcm_hw_params *params)
-{
-	struct snd_soc_pcm_runtime *rtd = substream->private_data;
-	struct snd_soc_dai *codec_dai = rtd->codec_dai;
-	struct snd_soc_dai *cpu_dai = rtd->cpu_dai;
-	struct snd_soc_dai_link *dai_link = rtd->dai_link;
-
-	int ret = 0;
-	u32 tx_ch[SLIM_MAX_TX_PORTS];
-	u32 tx_ch_cnt = 0;
-	u32 user_set_tx_ch = 0;
-
-	if (substream->stream != SNDRV_PCM_STREAM_CAPTURE) {
-		pr_err("%s: Invalid stream type %d\n",
-			__func__, substream->stream);
-		ret = -EINVAL;
-		goto end;
-	}
-
-	pr_debug("%s: %s_tx_dai_id_%d\n", __func__,
-		 codec_dai->name, codec_dai->id);
-	ret = snd_soc_dai_get_channel_map(codec_dai,
-				 &tx_ch_cnt, tx_ch, NULL, NULL);
-	if (ret < 0) {
-		pr_err("%s: failed to get codec chan map\n, err:%d\n",
-			__func__, ret);
-		goto end;
-	}
-
-	user_set_tx_ch = tx_ch_cnt;
-
-	pr_debug("%s: tx_ch_cnt(%d) be_id %d\n",
-		 __func__, tx_ch_cnt, dai_link->be_id);
-
-	ret = snd_soc_dai_set_channel_map(cpu_dai,
-					  user_set_tx_ch, tx_ch, 0, 0);
-	if (ret < 0)
-		pr_err("%s: failed to set cpu chan map, err:%d\n",
-			__func__, ret);
-end:
-	return ret;
-}
-
 static struct snd_soc_ops msm8996_be_ops = {
 	.hw_params = msm_snd_hw_params,
-};
-
-static struct snd_soc_ops msm8996_cpe_ops = {
-	.hw_params = msm_snd_cpe_hw_params,
 };
 
 static int msm8996_slimbus_2_hw_params(struct snd_pcm_substream *substream,
@@ -2861,21 +2844,6 @@ static struct snd_soc_dai_link msm8996_ak4961_fe_dai_links[] = {
 		.ignore_suspend = 1,
 		.no_host_mode = SND_SOC_DAI_LINK_NO_HOST,
 		.ops = &msm8996_slimbus_2_be_ops,
-	},
-	/* CPE LSM direct dai-link */
-	{
-		.name = "CPE Listen service",
-		.stream_name = "CPE Listen Audio Service",
-		.cpu_dai_name = "msm-dai-slim",
-		.platform_name = "msm-cpe-lsm",
-		.trigger = {SND_SOC_DPCM_TRIGGER_POST,
-			    SND_SOC_DPCM_TRIGGER_POST},
-		.no_host_mode = SND_SOC_DAI_LINK_NO_HOST,
-		.ignore_suspend = 1,
-		.ignore_pmdown_time = 1,
-		.codec_dai_name = "snd-soc-dummy-dai",
-		.codec_name = "snd-soc-dummy",
-		.ops = &msm8996_cpe_ops,
 	},
 };
 
