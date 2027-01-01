@@ -10,13 +10,14 @@
  * GNU General Public License for more details.
  */
 
-
 /dts-v1/;
 
 #include "msm8996-v3.dtsi"
 #include "msm-pmi8996.dtsi"
 #include "msm8996-mtp.dtsi"
 
+#include "msm8996-vendor.dtsi"
+#include "dsi-panel-zte-samsung-s6e3ha3-5p5-wqhd-dualmipi-cmd.dtsi"
 #include "zte-msm8996-v3-pmi8996-ailsa_ii.dtsi"
 
 / {
@@ -24,49 +25,29 @@
 	compatible = "qcom,msm8996-mtp", "qcom,msm8996", "qcom,mtp";
 	qcom,board-id = <100 0>;
 };
-&soc {
-	zte_misc {
-		compatible = "zte-misc";
-	};
 
-	tlmm: pinctrl@1010000 {
-		zte_hall: zte_hall {
-			zte_hall_gpio_active: zte_hall_gpio_active {
-				mux {
-					pins = "gpio124";
-					function = "gpio";
-				};
-				config {
-					pins = "gpio124";
-					drive-strength = <2>; /* 2 mA */
-					bias-disable = <0>; /* no pull */
-					input-enable; /* input */
-				};
+&firmware {
+	android {
+		compatible = "android,firmware";
+		fstab {
+			compatible = "android,fstab";
+			vendor {
+				compatible = "android,vendor";
+				dev = "/dev/block/platform/soc/624000.ufshc/by-name/vendor";
+				type = "ext4";
+				mnt_flags = "ro,barrier=1,discard";
+				fsmgr_flags = "wait";
+				status = "ok";
+			 };
+			 system {
+				compatible = "android,system";
+				dev = "/dev/block/platform/soc/624000.ufshc/by-name/system";
+				type = "ext4";
+				mnt_flags = "ro,barrier=1,discard";
+				fsmgr_flags = "wait";
+				status = "ok";
 			};
+
 		};
 	};
-
-	zte-hall {
-		compatible = "zte-hall";
-		pinctrl-names = "zte_hall_gpio_active";
-		pinctrl-0 = <&zte_hall_gpio_active>;
-		vddio-supply = <&pm8994_lvs2>;
-		linux,min-uv = <1800000>;
-		linux,max-uv = <1800000>;
-		hall_en{
-			label = "hall_en";
-			gpios = <&tlmm 124 0x0>;
-		};
-	};
-
-	hall_sensor {
-		compatible = "ah,hall_ic";
-		ah,gpio_irq = <&tlmm 124 0x0>;
-		linux,name = "hall_sensor";
-	};
-
-};
-&pmi8994_charger {
-	qcom,fastchg-current-comp = <900>;
-	qcom,thermal-mitigation = <2500 1500 500 0>;
 };
