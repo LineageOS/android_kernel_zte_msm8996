@@ -11,6 +11,76 @@
  * GNU General Public License for more details.
  */
 
+&tlmm {
+	cam_sensor_rear_active: cam_sensor_rear_active {
+		/* RESET, STANDBY */
+		mux {
+			pins = "gpio30", "gpio29", "gpio38";
+		};
+
+		config {
+			pins = "gpio30", "gpio29", "gpio38";
+		};
+	};
+
+	cam_sensor_rear_suspend: cam_sensor_rear_suspend{
+		/* RESET, STANDBY */
+		mux {
+			pins = "gpio30", "gpio29", "gpio38";
+		};
+
+		config {
+			pins = "gpio30", "gpio29", "gpio38";
+		};
+	};
+
+	cam_sensor_rear2_active: cam_sensor_rear2_active {
+		/* RESET, STANDBY */
+		mux {
+			pins = "gpio131", "gpio131";
+		};
+
+		config {
+			pins = "gpio131", "gpio131";
+		};
+	};
+
+	cam_sensor_rear2_sus {
+		cam_sensor_rear2_suspend: cam_sensor_rear2_suspend{
+			/* RESET, STANDBY */
+			mux {
+				pins = "gpio131", "gpio131";
+			};
+
+			config {
+				pins = "gpio131", "gpio131";
+			};
+		};
+	};
+
+	cam_sensor_front_active: cam_sensor_front_active{
+		/* RESET, STANDBY */
+		mux {
+			pins = "gpio23", "gpio26", "gpio24", "gpio25"; //yichangming 400001
+		};
+
+		config {
+			pins = "gpio23", "gpio26", "gpio24", "gpio25"; //yichangming 400001
+		};
+	};
+
+	cam_sensor_front_suspend: cam_sensor_front_suspend{
+		/* RESET, STANDBY */
+		mux {
+			pins = "gpio23", "gpio26", "gpio24", "gpio25";
+		};
+
+		config {
+			pins = "gpio23", "gpio26", "gpio24", "gpio25";
+		};
+	};
+};
+
 &soc {
 	led_flash0: qcom,camera-flash {
 		cell-index = <0>;
@@ -18,6 +88,10 @@
 		qcom,flash-source = <&pmi8994_flash0 &pmi8994_flash1>;
 		qcom,torch-source = <&pmi8994_torch0 &pmi8994_torch1>;
 //		qcom,switch-source = <&pmi8994_switch>;
+	};
+
+	qcom,csid@a30000 {
+		qcom,clock-rates = <0 0 0 320000000 0 0 0 0 0 0>;
 	};
 };
 
@@ -357,3 +431,6 @@
 	};
 };
 
+&i2c_freq_400Khz {
+	qcom,hw-scl-stretch-en = <1>;
+};
