@@ -12,24 +12,47 @@
 
 
 / {
-	  reserved-memory {
-		#address-cells = <2>;
-		#size-cells = <2>;
-		vlog_mem:vlog_mem_region@9ff00000 {
+	aliases {
+		i2c3 = &i2c_3;
+		/delete-property/ i2c12;
+	};
+
+	reserved-memory {
+		/delete-node/ cont_splash_mem_hdmi@bdd00000;
+
+		vlog_mem: vlog_mem_region@9ff00000 {
 			compatible = "removed_vlog_memory";
 			no-map;
 			reg = <0 0x9ff00000 0 0x100000>;
 		};
+
+		ramoops_mem: ramoops_region@92900000 {
+			no-map;
+			label = "ramoops_mem";
+			reg = <0x0 0x92900000 0x0 0x00100000>;
+		};
 	};
 };
 
-
 &soc {
+	qcom,msm-imem@66bf000 {
+		hw_ver_id@b0 {
+			compatible = "zte,imem-hw-ver-id";
+			reg = <0xb0 4>;
+		};
+
+		pm_count_time@5c {
+			compatible = "qcom,msm-imem-pm-count-time";
+			reg = <0x5c 24>;
+		};
+	};
+
 	qcom,msm-vendor-imem@66bfb5c {
 		reg = <0x66bfb5c 0x1000>; /* Address and size of IMEM */
 		ranges = <0x0 0x66bfb5c 0x480>;
 		#address-cells = <1>;
 		#size-cells = <1>;
+
 		efs_golden_copy@04 {
 			compatible = "qcom,msm-imem-efs-golden-copy";
 			reg = <0x04 8>;
@@ -39,14 +62,17 @@
 			compatible = "qcom,msm-vendor-imem-pm-count-time";
 			reg = <0x0c 24>;
 		};
+
 		sd_dump_mode@2c {
 			compatible = "qcom,msm-vendor-imem-sd_dump_mode";
 			reg = <0x2c 4>;
 		};
+
 		hw_ver_id@60 {
 			compatible = "zte,imem-hw-ver-id";
 			reg = <0x60 4>;
 		};
+
 		vlog_memory_cookie@64 {
 			compatible = "qcom,msm-vendor-imem-vlog_memory_cookie";
 			reg = <0x64 4>;
@@ -65,5 +91,16 @@
 
 	zte_pm_debug {
 		compatible = "zte_pm_debug_vendor";
+	};
+
+	ramoops {
+		compatible = "ramoops";
+		status = "ok";
+		memory-region = <&ramoops_mem>;
+
+		console-size = <0x0 0x00080000>;
+		pmsg-size    = <0x0 0x00040000>;
+		record-size  = <0x0 0x00008000>;
+		ftrace-size  = <0x0 0x00020000>;
 	};
 };
